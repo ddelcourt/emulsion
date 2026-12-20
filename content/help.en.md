@@ -7,7 +7,8 @@ A tool for remasterig photograph colors.
 Émulsion can be installed like an app. It then opens in its own window, has its icon on your home screen or dock, and works without a connection.
 
 ## Mobile
-###iPhone and iPad <!-- platform: ios -->
+
+### iPhone and iPad <!-- platform: ios -->
 
 1. Open Émulsion in **Safari**.
 2. Tap **Share**, the square with an arrow. With the compact tab bar it sits behind **•••**.
@@ -16,7 +17,7 @@ A tool for remasterig photograph colors.
 
 Chrome, Edge and Firefox on iPhone have the same option in their **Share** menu.
 
-###Android <!-- platform: android -->
+### Android <!-- platform: android -->
 
 1. Open Émulsion in **Chrome**.
 2. Tap the menu **⋮** at the top right.
@@ -26,7 +27,8 @@ Chrome, Edge and Firefox on iPhone have the same option in their **Share** menu.
 Samsung Internet and Firefox offer the same option in their menu.
 
 ## Desktop
-###Chrome or Edge <!-- platform: desktop -->
+
+### Chrome or Edge <!-- platform: desktop -->
 
 1. Click the **install icon** at the right end of the address bar.
 2. Or open the menu. In Chrome: **⋮** → **Cast, save and share** → **Install page as app…** In Edge: **···** → **Apps** → **Install this site as an app**.

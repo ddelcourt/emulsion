@@ -467,7 +467,6 @@ void main(){
   }
  }
  for(int i=0;i<6;i++){if(i<uN)c=clamp(uM[i]*c+uO[i],0.,1.);}
- c=mix(src.rgb,c,uAmt);
  c*=exp2(uExp);
  c=(c-.5)*(1.+uCon)+.5;
  c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.+uSat);
@@ -479,6 +478,7 @@ void main(){
   float l=dot(c,vec3(.299,.587,.114));c+=(h-.5)*uGrain*.22*(1.-abs(l-.5)*1.2);}
  c=clamp(c,0.,1.);
  c=vec3(texture2D(uCurve,vec2(c.r*.99609375+.001953125,.5)).r,texture2D(uCurve,vec2(c.g*.99609375+.001953125,.5)).g,texture2D(uCurve,vec2(c.b*.99609375+.001953125,.5)).b);
+ c=mix(src.rgb,c,uAmt);
  gl_FragColor=vec4(c,src.a);
 }`;
 
@@ -577,10 +577,15 @@ function buildGrid(){
 function renderThumbs(){
   const fb=makeFbo(thumbW,thumbH),buf=new Uint8Array(thumbW*thumbH*4),tmp=document.createElement('canvas');tmp.width=thumbW;tmp.height=thumbH;const tx=tmp.getContext('2d');
   const s=Math.min(thumbW,thumbH),sx=(thumbW-s)/2,sy=(thumbH-s)/2;
-  document.querySelectorAll('.pre').forEach(b=>{const i=+b.dataset.i;setUniforms(i,100,{exp:0,con:0,sat:0,warm:0,tint:0,fade:0,vig:0,grain:0});draw(texThumb,thumbW,thumbH,fb.f,[0,0],[1,1],idTex);
+  document.querySelectorAll('.pre').forEach(b=>{const i=+b.dataset.i;
+    const sd=presetSeedCurves(PRESETS[i]),fM=curveFn(sd.rgb),fR=curveFn(sd.r),fG=curveFn(sd.g),fB=curveFn(sd.b);
+    const tl=new Uint8Array(1024);for(let j=0;j<256;j++){const v=clamp01(fM(j/255));tl[j*4]=Math.round(clamp01(fR(v))*255);tl[j*4+1]=Math.round(clamp01(fG(v))*255);tl[j*4+2]=Math.round(clamp01(fB(v))*255);tl[j*4+3]=255}
+    gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,curveTex);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,256,1,gl.RGBA,gl.UNSIGNED_BYTE,tl);gl.activeTexture(gl.TEXTURE0);
+    setUniforms(i,100,{exp:0,con:0,sat:0,warm:0,tint:0,fade:0,vig:0,grain:0});draw(texThumb,thumbW,thumbH,fb.f,[0,0],[1,1]);
     gl.readPixels(0,0,thumbW,thumbH,gl.RGBA,gl.UNSIGNED_BYTE,buf);tx.putImageData(new ImageData(new Uint8ClampedArray(buf),thumbW,thumbH),0,0);
     const c=b.querySelector('canvas').getContext('2d');c.imageSmoothingQuality='high';c.drawImage(tmp,sx,sy,s,s,0,0,TH,TH)});
   gl.deleteFramebuffer(fb.f);gl.deleteTexture(fb.t);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  buildLUT(); /* restore the user's current LUT after thumbnail rendering */
 }
 
 /* ---------- EXIF: read from the original, clean, copy into the export ---------- */
@@ -933,6 +938,8 @@ function buildLUT(){
   return lut;
 }
 const isLinear=p=>p.length===2&&p[0][0]===0&&p[0][1]===0&&p[1][0]===1&&p[1][1]===1;
+/* pick the most informative channel to display when a preset is selected */
+const bestChannel=seed=>!isLinear(seed.rgb)?'rgb':!isLinear(seed.r)?'r':!isLinear(seed.g)?'g':'rgb';
 const pathOf=pts=>{const f=curveFn(pts);let d='';for(let i=0;i<=128;i++){const x=i/128;d+=(i?'L':'M')+(x*256).toFixed(1)+','+((1-clamp01(f(x)))*256).toFixed(1)}return d};
 
 /* histogram of the image going into the curves (after preset + adjustments) */
@@ -941,7 +948,9 @@ function histSoon(){clearTimeout(histT);histT=setTimeout(computeHist,140)}
 function computeHist(){
   if(!texThumb||!gl)return;
   if(!histFb||histFb.w!==thumbW||histFb.h!==thumbH){if(histFb){gl.deleteFramebuffer(histFb.f);gl.deleteTexture(histFb.t)}histFb=makeFbo(thumbW,thumbH);histFb.w=thumbW;histFb.h=thumbH}
-  setUniforms(st.preset,st.amt,st.adj);draw(texThumb,thumbW,thumbH,histFb.f,[0,0],[1,1],idTex);
+  /* always use full intensity for the histogram: it shows the signal going into the curves,
+     independent of the intensity blend that is applied after them */
+  setUniforms(st.preset,100,st.adj);draw(texThumb,thumbW,thumbH,histFb.f,[0,0],[1,1],idTex);
   const px=new Uint8Array(thumbW*thumbH*4);gl.readPixels(0,0,thumbW,thumbH,gl.RGBA,gl.UNSIGNED_BYTE,px);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
   const h={rgb:new Float32Array(256),r:new Float32Array(256),g:new Float32Array(256),b:new Float32Array(256)};
   for(let i=0;i<px.length;i+=4){const r=px[i],g=px[i+1],b=px[i+2];h.r[r]++;h.g[g]++;h.b[b]++;h.rgb[Math.round(.299*r+.587*g+.114*b)]++}
@@ -1021,7 +1030,7 @@ function setPreset(i){
   document.querySelectorAll('.pre').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===st.preset));
   const seed=presetSeedCurves(PRESETS[st.preset]);
   for(const k in st.curves)st.curves[k]=seed[k].map(p=>p.slice());
-  sel=-1;
+  sel=-1;ch=bestChannel(seed);
   $('cvPreset').value=isAllLinear()?'linear':'preset';
   caption();buildLUT();drawCurves();render();
 }
