@@ -1,0 +1,10 @@
+#cv{display:block;width:100%;aspect-ratio:1;overflow:visible;background:var(--well);touch-action:none;cursor:crosshair;user-select:none}
+#cv:focus-visible{outline:2px solid var(--acc)}
+#cv .gr{stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke}
+#cv .hist{fill:var(--line);opacity:.75}
+#cv .base{stroke:var(--line);stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
+#cv .ghost{fill:none;stroke-width:1;opacity:.55;vector-effect:non-scaling-stroke}
+#cv .curve{fill:none;stroke-width:2;vector-effect:non-scaling-stroke}
+#cv .pt{fill:var(--well);stroke-width:1.5;vector-effect:non-scaling-stroke;cursor:grab}
+#cv .pt.on{fill:currentColor}
+#cv .pt.gone{opacity:.2}

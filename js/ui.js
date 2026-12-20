@@ -1,0 +1,242 @@
+import { G, st, t, pct, APP_VERSION } from './state.js';
+import { PRESETS } from './presets.js';
+import { buildLUT, drawCurves, curvesChanged, presetSeedCurves, bestChannel, isAllLinear, LINEAR, CPRE, histSoon, curveFn, clamp01 } from './curves.js';
+import { load } from './decode.js';
+import { exportImage, clearShare } from './export.js';
+import { render } from './renderer.js';
+import { exifSummary, metaUI, saveMeta } from './exif.js';
+
+const $ = id => document.getElementById(id);
+export const note = s => { document.getElementById('note').textContent = s; };
+
+const TH = 132;
+
+const touchMQ = matchMedia('(pointer:coarse) and (hover:none), (any-pointer:coarse) and (any-hover:none)');
+const touchOnly = () => touchMQ.matches || (navigator.maxTouchPoints > 0 && !matchMedia('(any-pointer:fine)').matches);
+touchMQ.addEventListener?.('change', () => applyLang());
+
+export function slider(id, key, min, max, val, extra = '') {
+  const pct2 = (val-min)/(max-min)*100;
+  return `<div class="srow clay-range ${extra}"><label for="${id}" data-i18n="${key}">${t(key)}</label>
+  <div class="clay-range-input"><input class="form-control-range" id="${id}" type="range" min="${min}" max="${max}" step="1" value="${val}">
+  <div class="clay-range-track"></div><div class="clay-range-progress" style="width:${pct2}%"><div class="clay-range-thumb"></div></div></div>
+  <output for="${id}">${val}</output></div>`;
+}
+export function syncSlider(el) { const p = (el.value-el.min)/(el.max-el.min)*100; const r = el.closest('.srow'); r.querySelector('.clay-range-progress').style.width = p+'%'; r.querySelector('output').textContent = el.value; }
+export const ADJ = [['exp',-100,100],['con',-100,100],['sat',-100,100],['warm',-100,100],['tint',-100,100],['fade',0,100],['vig',0,100],['grain',0,100]];
+
+export function buildGrid() {
+  $('grid').innerHTML = PRESETS.map((p, i) => `<button class="pre" type="button" data-i="${i}" aria-pressed="${i === st.preset}"><canvas width="${TH}" height="${TH}"></canvas>${p.name}</button>`).join('');
+}
+
+export function setPreset(i) {
+  st.preset = (i+PRESETS.length) % PRESETS.length;
+  document.querySelectorAll('.pre').forEach(b => b.setAttribute('aria-pressed', +b.dataset.i === st.preset));
+  const seed = presetSeedCurves(PRESETS[st.preset]);
+  for (const k in st.curves) st.curves[k] = seed[k].map(p => p.slice());
+  G.sel = -1; G.ch = bestChannel(seed);
+  $('cvPreset').value = isAllLinear() ? 'linear' : 'preset';
+  caption(); buildLUT(); drawCurves(); render();
+}
+
+export function setFmt(f) {
+  st.fmt = f; $('fJpg').classList.toggle('active', f === 'jpg'); $('fPng').classList.toggle('active', f === 'png');
+  $('fJpg').setAttribute('aria-pressed', f === 'jpg'); $('fPng').setAttribute('aria-pressed', f === 'png');
+  try { localStorage.setItem('emulsion.fmt', f); } catch(e) {}
+}
+
+export function setMode(m) {
+  document.documentElement.dataset.mode = m; $('themeColor')?.setAttribute('content', m === 'day' ? '#e3e2de' : '#0c0c0c');
+  document.querySelectorAll('[data-setmode]').forEach(b => { const on = b.dataset.setmode === m; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); });
+  try { localStorage.setItem('emulsion.mode', m); } catch(e) {}
+}
+
+export function caption() {
+  const P = PRESETS[st.preset]; $('pName').textContent = P.name+(st.preset && st.amt < 100 ? ' · '+pct(st.amt) : '');
+  if (!G.img) return;
+  $('cap').innerHTML = '';
+  const add = (t, b) => { const e = document.createElement(b ? 'strong' : 'span'); e.textContent = t; $('cap').append(e); return e; };
+  add(G.fileName, 1); add(`${G.W} × ${G.H} px`); add(st.preset ? t('at', {name:P.name, n:st.amt}) : P.name);
+  const r = document.createElement('button'); r.type = 'button'; r.textContent = t('replace'); r.onclick = () => $('file').click(); $('cap').append(r);
+}
+
+const DOCS = new Map(); let docSeq = 0;
+async function getMd(name) {
+  for (const l of G.lang === 'en' ? ['en'] : [G.lang, 'en']) {
+    const key = name+'.'+l; if (DOCS.has(key)) return DOCS.get(key);
+    try { const r = await fetch(`content/${key}.md`); if (r.ok) { const md = await r.text(); DOCS.set(key, md); return md; } } catch(e) {}
+  }
+  return null;
+}
+function mdToHtml(md) { const M = window.marked; const parse = M && (M.parse || M.marked?.parse); return parse ? parse.call(M, md) : null; }
+export async function renderDoc(name) {
+  const el = $(name === 'help' ? 'helpBody' : 'aboutBody'), my = ++docSeq;
+  const md = await getMd(name); if (my !== docSeq) return;
+  const html = md != null ? mdToHtml(md.replaceAll('{version}', APP_VERSION)) : null;
+  if (!html) { el.textContent = t('n_doc_fail'); return; }
+  el.innerHTML = html;
+  el.querySelectorAll('a[href^="http"]').forEach(a => { a.target = '_blank'; a.rel = 'noopener'; });
+  if (name === 'help') shapeHelp(el);
+}
+/* group the help page by ## heading, put this visitor's platform first, add install status */
+export function shapeHelp(el) {
+  const nodes = [...el.childNodes], intro = document.createElement('div'), secs = []; let cur = null;
+  for (const n of nodes) { if (n.nodeName === 'H2') { cur = document.createElement('section'); secs.push(cur); } (cur || intro).append(n); }
+  const me = platform();
+  for (const sec of secs) {
+    const h = sec.querySelector('h2');
+    for (const c of [...h.childNodes]) if (c.nodeType === 8) { const m = /platform:\s*(\w+)/.exec(c.data); if (m) sec.dataset.platform = m[1]; }
+  }
+  const plat = secs.filter(x => x.dataset.platform), mine = plat.find(x => x.dataset.platform === me);
+  if (mine) { const b = document.createElement('small'); b.textContent = t('this_device'); mine.querySelector('h2').append(' ', b); }
+  const ordered = mine ? [mine, ...secs.filter(x => x !== mine)] : secs;
+  el.replaceChildren(...intro.childNodes);
+  if (standalone()) { const p = document.createElement('p'); p.className = 'ok'; p.textContent = t('installed'); el.append(p); }
+  else if (G.installEvt) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-primary'; b.textContent = t('install_now');
+    b.addEventListener('click', async () => { const e = G.installEvt; if (!e) return; G.installEvt = null; try { await e.prompt(); await e.userChoice; } catch(err) {} renderDoc('help'); }); el.append(b); }
+  el.append(...ordered);
+}
+
+export function platform() {
+  const u = navigator.userAgent;
+  if (/iPhone|iPad|iPod/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1)) return 'ios';
+  if (/Android/.test(u)) return 'android';
+  if (/Firefox\//.test(u)) return 'firefox';
+  if (/Macintosh/.test(u) && /Safari\//.test(u) && !/Chrome|Chromium|Edg\//.test(u)) return 'mac';
+  return 'desktop';
+}
+export const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+
+export function openDlg(id) {
+  const d = $(id); if (!d) return;
+  document.querySelectorAll('dialog[open]').forEach(x => { if (x !== d) x.close(); });
+  if (id === 'dlgHelp') renderDoc('help'); if (id === 'dlgAbout') renderDoc('about');
+  if (!d.open) { try { d.showModal(); } catch(e) { d.setAttribute('open', ''); } }
+  d.querySelector('.dlg-b')?.scrollTo(0, 0);
+}
+
+export function applyLang() {
+  document.documentElement.lang = G.lang;
+  document.querySelectorAll('[data-i18n]').forEach(e => { e.textContent = t(e.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-aria]').forEach(e => { const v = t(e.dataset.i18nAria); e.setAttribute('aria-label', v); if (e.matches('button')) e.title = v; });
+  const tc = touchOnly();
+  $('dropT').textContent = t(tc ? 'drop_title_touch' : 'drop_title'); $('dropX').innerHTML = t(tc ? 'drop_text_touch' : 'drop_text');
+  document.querySelectorAll('[data-setlang]').forEach(b => { const on = b.dataset.setlang === G.lang; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); });
+  $('save').textContent = t(G.shareFile ? 'share_btn' : 'download');
+  if (G.exifRaw) G.exifInfo = exifSummary(G.exifRaw);
+  caption(); metaUI(); drawCurves();
+  if ($('dlgHelp').open) renderDoc('help'); if ($('dlgAbout').open) renderDoc('about');
+}
+
+export function setLang(l) {
+  if (l !== G.lang) { G.lang = l; note(''); }
+  try { localStorage.setItem('emulsion.lang', l); } catch(e) {}
+  applyLang();
+}
+
+function cvPos(e) { const r = $('cv').getBoundingClientRect(); return [(e.clientX-r.left)/r.width, 1-(e.clientY-r.top)/r.height]; }
+
+export function initUI() {
+  $('amtRow').innerHTML = slider('amt', 'amount', 0, 100, st.amt, 'acc');
+  $('adj').innerHTML = ADJ.map(([k, a, b]) => slider('a_'+k, 'adj_'+k, a, b, st.adj[k])).join('');
+  buildGrid();
+  if (!G.img) document.querySelectorAll('.pre').forEach(b => b.disabled = true);
+
+  $('cvPreset').value = 'linear'; buildLUT(); drawCurves();
+
+  $('fJpg').onclick = () => setFmt('jpg'); $('fPng').onclick = () => setFmt('png');
+  try { const f = localStorage.getItem('emulsion.fmt'); setFmt(f === 'png' ? 'png' : 'jpg'); } catch(e) { setFmt('jpg'); }
+  $('save').onclick = exportImage;
+  $('kExif').onchange = e => { G.meta.camera = e.target.checked; saveMeta(); metaUI(); clearShare(); };
+  $('kGps').onchange = e => { G.meta.gps = e.target.checked; saveMeta(); metaUI(); clearShare(); };
+  metaUI();
+
+  document.querySelectorAll('.tog').forEach(tog => tog.addEventListener('click', () => {
+    const open = tog.getAttribute('aria-expanded') !== 'true'; tog.setAttribute('aria-expanded', open); $(tog.getAttribute('aria-controls')).hidden = !open;
+  }));
+
+  setMode(document.documentElement.dataset.mode === 'day' ? 'day' : 'night');
+  document.querySelectorAll('[data-setmode]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.setmode)));
+
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); G.installEvt = e; if ($('dlgHelp').open) renderDoc('help'); });
+  addEventListener('appinstalled', () => { G.installEvt = null; if ($('dlgHelp').open) renderDoc('help'); });
+
+  /* Curve editor channel buttons */
+  document.querySelectorAll('[data-ch]').forEach(b => b.onclick = () => { G.ch = b.dataset.ch; G.sel = -1; drawCurves(); });
+  $('cvReset').onclick = () => { const seed = presetSeedCurves(PRESETS[st.preset]); st.curves[G.ch] = seed[G.ch].map(p => p.slice()); G.sel = -1; curvesChanged(); };
+  $('cvResetAll').onclick = () => { const seed = presetSeedCurves(PRESETS[st.preset]); for (const k in st.curves) st.curves[k] = seed[k].map(p => p.slice()); G.sel = -1; curvesChanged(); };
+  $('cvPreset').onchange = e => { const P = CPRE[e.target.value]; if (!P) return; for (const k in st.curves) st.curves[k] = (P[k] || LINEAR()).map(p => p.slice()); G.sel = -1; curvesChanged(false); };
+
+  /* Curve editor pointer/keyboard events */
+  $('cv').addEventListener('pointerdown', e => {
+    const [x, y] = cvPos(e), pts = st.curves[G.ch], r = $('cv').getBoundingClientRect(), tol = 12/r.width;
+    let i = pts.findIndex(p => Math.abs(p[0]-x) < tol && Math.abs(p[1]-y) < tol);
+    if (i < 0) {
+      if (pts.length >= 16) return;
+      const ny = clamp01(curveFn(pts)(x));
+      if (Math.abs(ny-y) > 24/r.width) return;          /* only clicks near the curve add a point */
+      i = pts.findIndex(p => p[0] > x); if (i < 0) i = pts.length;
+      if ((pts[i-1] && x-pts[i-1][0] < .01) || (pts[i] && pts[i][0]-x < .01)) return;
+      pts.splice(i, 0, [x, ny]);
+    }
+    G.sel = i; G.drag = {i, out:false}; $('cv').setPointerCapture(e.pointerId); $('cv').focus({preventScroll:true}); curvesChanged();
+  });
+  $('cv').addEventListener('pointermove', e => {
+    if (!G.drag) return; const pts = st.curves[G.ch], i = G.drag.i; let [x, y] = cvPos(e);
+    const end = i === 0 || i === pts.length-1;
+    G.drag.out = !end && pts.length > 2 && (x < -.12 || x > 1.12 || y < -.12 || y > 1.12);
+    const lo = i > 0 ? pts[i-1][0]+.01 : 0, hi = i < pts.length-1 ? pts[i+1][0]-.01 : 1;
+    pts[i] = [Math.min(hi, Math.max(lo, clamp01(x))), clamp01(y)]; curvesChanged();
+  });
+  const endDrag = () => { if (!G.drag) return; if (G.drag.out) { st.curves[G.ch].splice(G.drag.i, 1); G.sel = -1; } G.drag = null; curvesChanged(); };
+  $('cv').addEventListener('pointerup', endDrag); $('cv').addEventListener('pointercancel', endDrag);
+  $('cv').addEventListener('dblclick', e => { const pts = st.curves[G.ch]; if (G.sel > 0 && G.sel < pts.length-1) { pts.splice(G.sel, 1); G.sel = -1; curvesChanged(); } });
+  $('cv').addEventListener('keydown', e => {
+    const pts = st.curves[G.ch];
+    if (e.key === 'Tab' || !pts.length) return;
+    if (G.sel < 0 && /^Arrow/.test(e.key)) { G.sel = 0; drawCurves(); e.preventDefault(); return; }
+    const p = pts[G.sel]; if (!p) return; const k = (e.shiftKey ? 10 : 1)/255;
+    const lo = G.sel > 0 ? pts[G.sel-1][0]+.01 : 0, hi = G.sel < pts.length-1 ? pts[G.sel+1][0]-.01 : 1;
+    if (e.key === 'ArrowUp') p[1] = clamp01(p[1]+k); else if (e.key === 'ArrowDown') p[1] = clamp01(p[1]-k);
+    else if (e.key === 'ArrowLeft') p[0] = Math.max(lo, p[0]-k); else if (e.key === 'ArrowRight') p[0] = Math.min(hi, p[0]+k);
+    else if (e.key === '[') G.sel = Math.max(0, G.sel-1); else if (e.key === ']') G.sel = Math.min(pts.length-1, G.sel+1);
+    else if ((e.key === 'Delete' || e.key === 'Backspace') && G.sel > 0 && G.sel < pts.length-1) { pts.splice(G.sel, 1); G.sel = -1; }
+    else return;
+    e.preventDefault(); curvesChanged();
+  });
+
+  /* Preset grid */
+  $('grid').addEventListener('click', e => { const b = e.target.closest('.pre'); if (b && !b.disabled) setPreset(+b.dataset.i); });
+  $('grid').addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); setPreset(st.preset+(e.key === 'ArrowRight' ? 1 : -1)); document.querySelector(`.pre[data-i="${st.preset}"]`)?.focus(); } });
+
+  /* Sliders */
+  document.querySelector('.side').addEventListener('input', e => {
+    const el = e.target; if (el.type !== 'range') return; syncSlider(el);
+    if (el.id === 'amt') st.amt = +el.value; else st.adj[el.id.slice(2)] = +el.value; caption(); render();
+  });
+  document.querySelector('.side').addEventListener('dblclick', e => {
+    const l = e.target.closest('.srow label'); if (!l) return; const el = $(l.htmlFor); el.value = el.id === 'amt' ? 100 : 0; el.dispatchEvent(new Event('input', {bubbles:true}));
+  });
+  $('resetAdj').onclick = () => { ADJ.forEach(([k]) => { st.adj[k] = 0; const el = $('a_'+k); el.value = 0; syncSlider(el); }); render(); };
+
+  /* Dialog open/close */
+  document.addEventListener('click', e => {
+    const o = e.target.closest('[data-open]'); if (o) { openDlg(o.dataset.open); return; }
+    const c = e.target.closest('[data-close]'); if (c) { c.closest('dialog')?.close(); return; }
+    if (e.target.tagName === 'DIALOG') { const r = e.target.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) e.target.close(); }
+  });
+
+  /* Language buttons */
+  document.querySelectorAll('[data-setlang]').forEach(b => b.addEventListener('click', () => setLang(b.dataset.setlang)));
+
+  /* Drop / pick file handlers */
+  $('drop').onclick = () => $('file').click();
+  $('file').onchange = e => { load(e.target.files[0]); e.target.value = ''; };
+  let depth = 0;
+  addEventListener('dragenter', e => { e.preventDefault(); depth++; $('well').classList.add('over'); });
+  addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; $('well').classList.remove('over'); } });
+  addEventListener('dragover', e => e.preventDefault());
+  addEventListener('drop', e => { e.preventDefault(); depth = 0; $('well').classList.remove('over'); const f = [...(e.dataTransfer?.files || [])].find(x => /^image\//.test(x.type)) || e.dataTransfer?.files?.[0]; load(f); });
+}
+
