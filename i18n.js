@@ -5,7 +5,7 @@
    before : ; ! ? and around « », and a no-break space (\u00A0) before %. */
 window.I18N = {
 en: {
-  subtitle: 'Vintage colour presets for photographs, after CSSgram. Full-resolution export.',
+  subtitle: 'Vintage colour presets for photographs, with full-resolution export.',
   help: 'Help', about: 'About', menu: 'Menu', open_menu: 'Open menu', close: 'Close',
   language: 'Language', display: 'Display', night: 'Night mode', day: 'Day mode', mode_group: 'Colour mode',
   drop_title: 'Drop a photograph here.',
@@ -19,7 +19,7 @@ en: {
   adj_fade: 'Fade', adj_vig: 'Vignette', adj_grain: 'Grain',
   curves: 'Curves', reset_all: 'Reset all', reset_channel: 'Reset channel', curve_channel: 'Curve channel', curve_preset: 'Curve preset',
   ch_rgb: 'RGB', ch_r: 'Red', ch_g: 'Green', ch_b: 'Blue',
-  cp_custom: 'Custom', cp_linear: 'Linear', cp_contrast: 'Contrast', cp_strong: 'Strong contrast',
+  cp_custom: 'Custom', cp_preset: 'Preset', cp_linear: 'Linear', cp_contrast: 'Contrast', cp_strong: 'Strong contrast',
   cp_cross: 'Cross process', cp_matte: 'Matte', cp_negative: 'Negative',
   cv_hint: 'Click or tap the curve to add a point',
   cv_read: 'Input {i} · Output {o}',
@@ -60,7 +60,7 @@ fr: {
   adj_fade: 'Délavage', adj_vig: 'Vignettage', adj_grain: 'Grain',
   curves: 'Courbes', reset_all: 'Tout réinitialiser', reset_channel: 'Réinitialiser le canal', curve_channel: 'Canal de la courbe', curve_preset: 'Courbe prédéfinie',
   ch_rgb: 'RVB', ch_r: 'Rouge', ch_g: 'Vert', ch_b: 'Bleu',
-  cp_custom: 'Personnalisée', cp_linear: 'Linéaire', cp_contrast: 'Contraste', cp_strong: 'Contraste fort',
+  cp_custom: 'Personnalisée', cp_preset: 'Filtre', cp_linear: 'Linéaire', cp_contrast: 'Contraste', cp_strong: 'Contraste fort',
   cp_cross: 'Traitement croisé', cp_matte: 'Mat', cp_negative: 'Négatif',
   cv_hint: 'Cliquez ou touchez la courbe pour ajouter un point',
   cv_read: 'Entrée {i} · Sortie {o}',

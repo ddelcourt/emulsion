@@ -62,7 +62,7 @@ button{font-family:inherit}
 <header class="top">
   <div>
     <h1>Émulsion</h1>
-    <p data-i18n="subtitle">Vintage colour presets for photographs, after CSSgram. Full-resolution export.</p>
+    <p data-i18n="subtitle">Vintage colour color processing for photographs, with full-resolution export.</p>
   </div>
   <nav class="nav">
     <button class="lnk" type="button" data-open="dlgHelp" data-i18n="help">Help</button>
@@ -211,6 +211,7 @@ button{font-family:inherit}
           <button class="btn btn-secondary btn-sm" type="button" data-ch="b" data-i18n="ch_b">Blue</button>
         </div>
         <select class="form-control cv-sel" id="cvPreset" aria-label="Curve preset" data-i18n-aria="curve_preset">
+          <option value="preset" hidden data-i18n="cp_preset">Preset</option>
           <option value="custom" hidden data-i18n="cp_custom">Custom</option>
           <option value="linear" data-i18n="cp_linear">Linear</option>
           <option value="contrast" data-i18n="cp_contrast">Contrast</option>
@@ -364,6 +365,8 @@ const PRESETS=[
  {name:'X-Pro II',f:[['sepia',.3]],L:[null,{m:'color-burn',fill:rad([.5,.5],[rgb(230,231,224),.4],[rgb(43,42,161,.6),1.1])}]},
 ];
 const MODES={normal:0,multiply:1,screen:2,overlay:3,darken:4,lighten:5,'color-dodge':6,'color-burn':7,'soft-light':8,exclusion:9,hue:10,color:11};
+/* ops whose effect is visible on the neutral grey ramp and can be baked into 1-D curves */
+const CURVE_OPS=new Set(['brightness','contrast','sepia','grayscale']);
 
 /* CSS filter functions as 3x3 matrix + offset (Filter Effects spec, sRGB) */
 function filterOp([fn,a]){
@@ -384,6 +387,31 @@ function stopsOf(fill){
   for(let i=1;i<s.length;i++){if(s[i].p!=null&&s[i].p<s[i-1].p)s[i].p=s[i-1].p}
   for(let i=1;i<s.length-1;i++){if(s[i].p==null){let j=i;while(s[j].p==null)j++;const a=s[i-1].p,b=s[j].p,n=j-i+1;for(let k=i;k<j;k++)s[k].p=a+(b-a)*(k-i+1)/n}}
   return s.map(({c,p})=>({c:[c[0]*c[3],c[1]*c[3],c[2]*c[3],c[3]],p}));
+}
+
+/* Compute per-channel seed curves for a preset by sampling the neutral grey ramp
+   through its tonal ops (brightness, contrast, sepia, grayscale).
+   Ops that mix hue/saturation (hue-rotate, saturate) are not grey-ramp-visible
+   and stay in the matrix chain; they produce no curve contribution.
+   If R=G=B for every sample the effect goes to the RGB master channel. */
+function presetSeedCurves(preset){
+  if(preset._seed)return preset._seed;
+  const L=()=>[[0,0],[1,1]];
+  const ops=preset.f.filter(([fn])=>CURVE_OPS.has(fn));
+  if(!ops.length)return preset._seed={rgb:L(),r:L(),g:L(),b:L()};
+  const xs=[0,.25,.5,.75,1],rP=[],gP=[],bP=[];
+  for(const v of xs){
+    let r=v,g=v,b=v;
+    for(const op of ops){
+      const{m,o}=filterOp(op);
+      const r2=m[0]*r+m[1]*g+m[2]*b+o[0],g2=m[3]*r+m[4]*g+m[5]*b+o[1],b2=m[6]*r+m[7]*g+m[8]*b+o[2];
+      r=Math.max(0,Math.min(1,r2));g=Math.max(0,Math.min(1,g2));b=Math.max(0,Math.min(1,b2));
+    }
+    rP.push([v,r]);gP.push([v,g]);bP.push([v,b]);
+  }
+  /* if all channels are equal, use the RGB master so the editor stays clean */
+  const same=rP.every((p,i)=>Math.abs(p[1]-gP[i][1])<.001&&Math.abs(p[1]-bP[i][1])<.001);
+  return preset._seed=same?{rgb:rP,r:L(),g:L(),b:L()}:{rgb:L(),r:rP,g:gP,b:bP};
 }
 
 /* ---------- WebGL ---------- */
@@ -491,7 +519,9 @@ function upload(tex,src,f){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTU
 
 /* set preset + adjustment uniforms */
 function setUniforms(pi,amt,adj){
-  const P=PRESETS[pi],ops=P.f.map(filterOp);
+  const P=PRESETS[pi];
+  /* only ops that cannot be expressed as 1-D curves (hue-rotate, saturate) stay in the matrix chain */
+  const ops=P.f.filter(([fn])=>!CURVE_OPS.has(fn)).map(filterOp);
   const M=new Float32Array(54),O=new Float32Array(18);
   ops.forEach((op,i)=>{const m=op.m;/* row-major -> column-major */M.set([m[0],m[3],m[6],m[1],m[4],m[7],m[2],m[5],m[8]],i*9);O.set(op.o,i*3)});
   gl.uniform1i(U.uN,ops.length);gl.uniformMatrix3fv(U.uM,false,M);gl.uniform3fv(U.uO,O);
@@ -933,7 +963,14 @@ function drawCurves(){
   document.querySelectorAll('[data-ch]').forEach(b=>{const on=b.dataset.ch===ch;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on)});
   const p=pts[sel];$('cvRead').textContent=p?t('cv_read',{i:Math.round(p[0]*255),o:Math.round(p[1]*255)}):t('cv_hint');
 }
-function curvesChanged(custom=true){if(custom)$('cvPreset').value=isAllLinear()?'linear':'custom';buildLUT();drawCurves();render(false)}
+function curvesChanged(custom=true){
+  if(custom){
+    const seed=presetSeedCurves(PRESETS[st.preset]);
+    const atSeed=['rgb','r','g','b'].every(k=>{const a=st.curves[k],b=seed[k];return a.length===b.length&&a.every((p,i)=>Math.abs(p[0]-b[i][0])<.001&&Math.abs(p[1]-b[i][1])<.001)});
+    $('cvPreset').value=atSeed&&!isAllLinear()?'preset':isAllLinear()?'linear':'custom';
+  }
+  buildLUT();drawCurves();render(false)
+}
 const isAllLinear=()=>['rgb','r','g','b'].every(k=>isLinear(st.curves[k]));
 
 function cvPos(e){const r=$('cv').getBoundingClientRect();return[(e.clientX-r.left)/r.width,1-(e.clientY-r.top)/r.height]}
@@ -974,12 +1011,20 @@ $('cv').addEventListener('keydown',e=>{
   e.preventDefault();curvesChanged();
 });
 document.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{ch=b.dataset.ch;sel=-1;drawCurves()});
-$('cvReset').onclick=()=>{st.curves[ch]=LINEAR();sel=-1;curvesChanged()};
-$('cvResetAll').onclick=()=>{for(const k in st.curves)st.curves[k]=LINEAR();sel=-1;curvesChanged()};
+$('cvReset').onclick=()=>{const seed=presetSeedCurves(PRESETS[st.preset]);st.curves[ch]=seed[ch].map(p=>p.slice());sel=-1;curvesChanged()};
+$('cvResetAll').onclick=()=>{const seed=presetSeedCurves(PRESETS[st.preset]);for(const k in st.curves)st.curves[k]=seed[k].map(p=>p.slice());sel=-1;curvesChanged()};
 $('cvPreset').onchange=e=>{const P=CPRE[e.target.value];if(!P)return;for(const k in st.curves)st.curves[k]=(P[k]||LINEAR()).map(p=>p.slice());sel=-1;curvesChanged(false)};
 $('cvPreset').value='linear';buildLUT();drawCurves();
 
-function setPreset(i){st.preset=(i+PRESETS.length)%PRESETS.length;document.querySelectorAll('.pre').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===st.preset));caption();render()}
+function setPreset(i){
+  st.preset=(i+PRESETS.length)%PRESETS.length;
+  document.querySelectorAll('.pre').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===st.preset));
+  const seed=presetSeedCurves(PRESETS[st.preset]);
+  for(const k in st.curves)st.curves[k]=seed[k].map(p=>p.slice());
+  sel=-1;
+  $('cvPreset').value=isAllLinear()?'linear':'preset';
+  caption();buildLUT();drawCurves();render();
+}
 $('grid').addEventListener('click',e=>{const b=e.target.closest('.pre');if(b&&!b.disabled)setPreset(+b.dataset.i)});
 $('grid').addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();setPreset(st.preset+(e.key==='ArrowRight'?1:-1));document.querySelector(`.pre[data-i="${st.preset}"]`)?.focus()}});
 document.querySelector('.side').addEventListener('input',e=>{const el=e.target;if(el.type!=='range')return;syncSlider(el);
