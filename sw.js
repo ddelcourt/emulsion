@@ -1,7 +1,7 @@
 /* Émulsion service worker: caches the whole app so it opens and works offline.
    Bump VERSION on every deploy; the new version installs in the background
    and takes over the next time the app is opened. */
-const VERSION = 'emulsion-2026-12-21-3';
+const VERSION = 'emulsion-2026-12-21-8';
 const ASSETS = [
   './',
   'index.html',
@@ -25,6 +25,7 @@ const ASSETS = [
   'vendor/inter-latin-wght-normal.woff2',
   'vendor/material-symbols-subset.woff2',
   'vendor/jpeg-stream.js',
+  'vendor/gsap-3.12.5.min.js',
   'i18n.js',
   'vendor/marked-18.4.0.umd.js',
   'content/help.en.md',

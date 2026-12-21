@@ -57,4 +57,10 @@ export async function load(f) {
   ['save', 'saveNav'].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = false; });
   document.querySelectorAll('.pre').forEach(b => b.disabled = false);
   renderThumbs(); render(); caption(); note('');
+  if (window.gsap) {
+    const viewEl = document.getElementById('view'), flashEl = document.querySelector('.photo-flash');
+    gsap.set(viewEl, { opacity: 0 });
+    gsap.to(viewEl, { opacity: 1, duration: 0.45, ease: 'power2.out' });
+    if (flashEl) { gsap.set(flashEl, { opacity: 0.64 }); gsap.to(flashEl, { opacity: 0, duration: 0.65, ease: 'power1.out' }); }
+  }
 }

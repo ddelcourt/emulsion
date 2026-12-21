@@ -71,7 +71,7 @@ void main(){
 let prog, U = {}, quad;
 
 export function initWebGL(canvas) {
-  G.gl = canvas.getContext('webgl', {alpha:false,premultipliedAlpha:false,antialias:false,preserveDrawingBuffer:false});
+  G.gl = canvas.getContext('webgl', {alpha:false,premultipliedAlpha:false,antialias:false,preserveDrawingBuffer:true});
   if (!G.gl) return false;
   const gl = G.gl;
   G.maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE);

@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Émulsion",
   "short_name": "Émulsion",
-  "description": "Vintage colour presets for photographs, with curves and full-resolution export.",
+  "description": "Photo color grading tool",
   "lang": "en",
   "start_url": "./",
   "scope": "./",

@@ -5,7 +5,7 @@
    before : ; ! ? and around « », and a no-break space (\u00A0) before %. */
 window.I18N = {
 en: {
-  subtitle: 'Vintage colour presets for photographs, with full-resolution export.',
+  subtitle: 'Photo color grading tool',
   help: 'Help', about: 'About', menu: 'Menu', open_menu: 'Open menu', close: 'Close',
   language: 'Language', display: 'Display', night: 'Night mode', day: 'Day mode', mode_group: 'Colour mode',
   drop_title: 'Drop a photograph here.',
@@ -45,9 +45,10 @@ en: {
   n_doc_fail: 'This page could not be loaded. Check your connection and try again.',
   about_title: 'About Émulsion',
   save_title: 'Save Image', filename_label: 'Filename', save_confirm: 'Save',
+  fullscreen: 'Fullscreen', fullscreen_exit: 'Exit fullscreen',
 },
 fr: {
-  subtitle: 'Filtres couleur vintage pour vos photographies, d’après CSSgram. Export en pleine résolution.',
+  subtitle: 'Outil d’étalonnage couleur pour photos',
   help: 'Aide', about: 'À propos', menu: 'Menu', open_menu: 'Ouvrir le menu', close: 'Fermer',
   language: 'Langue', display: 'Affichage', night: 'Mode nuit', day: 'Mode jour', mode_group: 'Mode d’affichage',
   drop_title: 'Déposez une photographie ici.',
@@ -87,5 +88,6 @@ fr: {
   n_doc_fail: 'Cette page n’a pas pu être chargée. Vérifiez votre connexion et réessayez.',
   about_title: 'À propos d’Émulsion',
   save_title: 'Enregistrer l’image', filename_label: 'Nom du fichier', save_confirm: 'Enregistrer',
+  fullscreen: 'Plein écran', fullscreen_exit: 'Quitter le plein écran',
 }
 };

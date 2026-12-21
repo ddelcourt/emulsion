@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" id="themeColor" content="#0c0c0c">
-<meta name="description" content="Vintage colour presets for photographs, with curves and full-resolution export.">
+<meta name="description" content="Photo color grading tool">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
@@ -27,7 +27,7 @@
 <header class="top">
   <div>
     <h1>Émulsion</h1>
-    <p data-i18n="subtitle">Vintage colour color processing for photographs, with full-resolution export.</p>
+    <p data-i18n="subtitle">Photo color grading tool</p>
   </div>
   <nav class="nav">
     <button class="btn btn-primary save-nav" id="saveNav" type="button" disabled data-i18n="download">Save Image</button>
@@ -41,19 +41,25 @@
       <button class="btn btn-secondary ico" type="button" data-setmode="night" data-i18n-aria="night"><span class="material-symbols-outlined" aria-hidden="true">dark_mode</span></button>
       <button class="btn btn-secondary ico" type="button" data-setmode="day" data-i18n-aria="day"><span class="material-symbols-outlined" aria-hidden="true">light_mode</span></button>
     </div>
+    <div class="seg">
+      <button class="btn btn-secondary ico" id="btnAppFullscreen" type="button" data-i18n-aria="fullscreen" aria-label="Fullscreen" title="Fullscreen"><span class="material-symbols-outlined" aria-hidden="true">fullscreen</span></button>
+    </div>
   </nav>
   <button class="btn btn-secondary ico burger" type="button" data-open="dlgMenu" data-i18n-aria="open_menu"><span class="material-symbols-outlined" aria-hidden="true">menu</span></button>
 </header>
 
 <main class="app">
-  <section class="stage">
+  <section class="stage" id="stageEl">
     <div class="well" id="well">
       <button class="drop" id="drop" type="button">
         <b id="dropT">Drop a photograph here.</b>
         <span id="dropX">Or <em>click to choose a file</em>. JPG, PNG or WebP. Everything runs in your browser; the photo never leaves your computer.</span>
       </button>
       <canvas id="view" data-i18n-aria="preview" aria-label="Preview of the edited photograph"></canvas>
+      <canvas id="prevView" aria-hidden="true"></canvas>
+      <div class="photo-flash" aria-hidden="true"></div>
       <div class="busy" id="busy"></div>
+      <button class="btn-fullscreen" id="btnFullscreen" type="button" data-i18n-aria="fullscreen" aria-label="Fullscreen" title="Fullscreen"><span class="material-symbols-outlined" aria-hidden="true">fullscreen</span></button>
     </div>
     <div class="cap" id="cap"><span data-i18n="no_photo">No photograph loaded.</span></div>
     <p class="note stage-note" id="note" role="status"></p>
@@ -168,6 +174,7 @@
 <script src="i18n.js"></script>
 <script src="vendor/marked-18.4.0.umd.js"></script>
 <script src="vendor/jpeg-stream.js"></script>
+<script src="vendor/gsap-3.12.5.min.js"></script>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>

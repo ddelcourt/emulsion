@@ -36,7 +36,20 @@ export function setPreset(i) {
   for (const k in st.curves) st.curves[k] = seed[k].map(p => p.slice());
   G.sel = -1; G.ch = bestChannel(seed);
   $('cvPreset').value = isAllLinear() ? 'linear' : 'preset';
-  caption(); buildLUT(); drawCurves(); render();
+  caption(); presetTransition(); buildLUT(); drawCurves(); render();
+}
+
+function presetTransition() {
+  if (!G.img || !window.gsap) return;
+  const src = document.getElementById('view'), prev = document.getElementById('prevView');
+  if (!src || !prev) return;
+  gsap.killTweensOf(prev);
+  gsap.killTweensOf(src);
+  gsap.set(src, {opacity: 1});
+  prev.width = src.width; prev.height = src.height;
+  try { const ctx = prev.getContext('2d'); ctx.clearRect(0,0,prev.width,prev.height); ctx.drawImage(src,0,0); } catch(e) { return; }
+  gsap.set(prev, {opacity:1, display:'block'});
+  gsap.to(prev, {opacity:0, duration:0.5, ease:'power2.inOut', onComplete:() => gsap.set(prev, {display:'none'})});
 }
 
 export function setFmt(f) {
@@ -171,7 +184,14 @@ export function initUI() {
   metaUI();
 
   document.querySelectorAll('.tog').forEach(tog => tog.addEventListener('click', () => {
-    const open = tog.getAttribute('aria-expanded') !== 'true'; tog.setAttribute('aria-expanded', open); $(tog.getAttribute('aria-controls')).hidden = !open;
+    const open = tog.getAttribute('aria-expanded') !== 'true';
+    tog.setAttribute('aria-expanded', open);
+    $(tog.getAttribute('aria-controls')).hidden = !open;
+    const ctrl = tog.getAttribute('aria-controls');
+    if (open && (ctrl === 'sec-adjust' || ctrl === 'sec-curves') && matchMedia('(min-width:901px)').matches) {
+      const pt = document.querySelector('[aria-controls="sec-presets"]');
+      if (pt) { pt.setAttribute('aria-expanded', 'false'); $('sec-presets').hidden = true; }
+    }
   }));
 
   setMode(document.documentElement.dataset.mode === 'day' ? 'day' : 'night');
@@ -248,6 +268,44 @@ export function initUI() {
 
   /* Language buttons */
   document.querySelectorAll('[data-setlang]').forEach(b => b.addEventListener('click', () => setLang(b.dataset.setlang)));
+
+  /* Fullscreen */
+  function toggleFullscreen() {
+    const el = document.getElementById('stageEl');
+    if (!el) return;
+    const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+    if (fsEl === el) {
+      (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    } else {
+      (el.requestFullscreen || el.webkitRequestFullscreen).call(el).catch(() => {});
+    }
+  }
+  function toggleAppFullscreen() {
+    const el = document.documentElement;
+    const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+    if (fsEl === el) {
+      (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    } else {
+      (el.requestFullscreen || el.webkitRequestFullscreen).call(el).catch(() => {});
+    }
+  }
+  function onFullscreenChange() {
+    const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+    const isStageFS = fsEl === document.getElementById('stageEl');
+    const isAppFS = fsEl === document.documentElement;
+    const stageIcon = document.querySelector('#btnFullscreen .material-symbols-outlined');
+    const stageBtn = document.getElementById('btnFullscreen');
+    if (stageIcon) stageIcon.textContent = isStageFS ? 'fullscreen_exit' : 'fullscreen';
+    if (stageBtn) { const l = t(isStageFS ? 'fullscreen_exit' : 'fullscreen'); stageBtn.setAttribute('aria-label', l); stageBtn.title = l; }
+    const appIcon = document.querySelector('#btnAppFullscreen .material-symbols-outlined');
+    const appBtn = document.getElementById('btnAppFullscreen');
+    if (appIcon) appIcon.textContent = isAppFS ? 'fullscreen_exit' : 'fullscreen';
+    if (appBtn) { const l = t(isAppFS ? 'fullscreen_exit' : 'fullscreen'); appBtn.setAttribute('aria-label', l); appBtn.title = l; }
+  }
+  $('btnFullscreen').onclick = toggleFullscreen;
+  $('btnAppFullscreen').onclick = toggleAppFullscreen;
+  document.addEventListener('fullscreenchange', onFullscreenChange);
+  document.addEventListener('webkitfullscreenchange', onFullscreenChange);
 
   /* Drop / pick file handlers */
   $('drop').onclick = () => $('file').click();
