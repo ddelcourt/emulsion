@@ -30,6 +30,7 @@
     <p data-i18n="subtitle">Vintage colour color processing for photographs, with full-resolution export.</p>
   </div>
   <nav class="nav">
+    <button class="btn btn-primary save-nav" id="saveNav" type="button" disabled data-i18n="download">Save Image</button>
     <button class="lnk" type="button" data-open="dlgHelp" data-i18n="help">Help</button>
     <button class="lnk" type="button" data-open="dlgAbout" data-i18n="about">About</button>
     <div class="btn-group seg" role="group" data-i18n-aria="language">
@@ -55,6 +56,7 @@
       <div class="busy" id="busy"></div>
     </div>
     <div class="cap" id="cap"><span data-i18n="no_photo">No photograph loaded.</span></div>
+    <p class="note stage-note" id="note" role="status"></p>
     <input type="file" id="file" accept="image/*,.heic,.heif" hidden>
   </section>
 
@@ -66,10 +68,10 @@
       <div class="grid" id="grid" role="group" aria-label="Presets"></div>
       </div>
     </div>
-    <div class="blk">
-      <h2><button class="tog" type="button" aria-expanded="false" aria-controls="sec-intensity"><span class="material-symbols-outlined" aria-hidden="true">expand_more</span><span data-i18n="intensity">Intensity</span></button></h2>
-      <div class="body" id="sec-intensity" hidden>
-      <div id="amtRow"></div>
+    <div class="blk intensity-blk">
+      <div class="intensity-row">
+        <span class="intensity-lbl" data-i18n="intensity">Intensity</span>
+        <div id="amtRow"></div>
       </div>
     </div>
     <div class="blk">
@@ -79,7 +81,7 @@
       </div>
     </div>
     <div class="blk">
-      <h2><button class="tog" type="button" aria-expanded="false" aria-controls="sec-curves"><span class="material-symbols-outlined" aria-hidden="true">expand_more</span><span data-i18n="curves">Curves</span></button> <button type="button" id="cvResetAll" data-i18n="reset_all">Reset all</button></h2>
+      <h2><button class="tog" type="button" aria-expanded="false" aria-controls="sec-curves"><span class="material-symbols-outlined" aria-hidden="true">expand_more</span><span data-i18n="curves">Curves</span></button> <div class="cv-resets"><button type="button" id="cvReset" data-i18n="reset_channel">Reset channel</button><button type="button" id="cvResetAll" data-i18n="reset_all">Reset all</button></div></h2>
       <div class="body" id="sec-curves" hidden>
       <div class="cv-top">
         <div class="btn-group seg" role="group" aria-label="Curve channel" data-i18n-aria="curve_channel">
@@ -100,22 +102,9 @@
         </select>
       </div>
       <svg id="cv" data-i18n-aria="cv_aria" viewBox="0 0 256 256" preserveAspectRatio="none" tabindex="0" role="application" aria-label="Curve editor. Click the curve to add a point, drag to move, drag out or double-click to remove. Arrow keys move the selected point, Delete removes it."></svg>
-      <div class="cv-read"><span id="cvRead">Click the curve to add a point</span><button type="button" id="cvReset" data-i18n="reset_channel">Reset channel</button></div>
+      <div class="cv-read"><span id="cvRead"></span></div>
       </div>
     </div>
-    </div>
-    <div class="blk exp">
-      <h2><span data-i18n="export">Export</span> <small id="dims">—</small></h2>
-      <div class="btn-group seg" role="group" aria-label="File format" data-i18n-aria="file_format">
-        <button class="btn btn-secondary" id="fJpg" type="button">JPG</button>
-        <button class="btn btn-secondary" id="fPng" type="button">PNG</button>
-      </div>
-      <div class="meta">
-        <div class="sw"><label class="toggle-switch"><span class="toggle-switch-check-bar"><input class="toggle-switch-check" type="checkbox" role="switch" id="kExif"><span aria-hidden="true" class="toggle-switch-bar"><span class="toggle-switch-handle" data-label-off="" data-label-on=""></span></span></span><span class="toggle-switch-text toggle-switch-text-right" data-i18n="keep_camera">Keep camera data</span></label><label class="toggle-switch"><span class="toggle-switch-check-bar"><input class="toggle-switch-check" type="checkbox" role="switch" id="kGps"><span aria-hidden="true" class="toggle-switch-bar"><span class="toggle-switch-handle" data-label-off="" data-label-on=""></span></span></span><span class="toggle-switch-text toggle-switch-text-right" data-i18n="keep_location">Keep location</span></label></div>
-        <p class="meta-info" id="metaInfo">Camera data from the original photo is copied into the export.</p>
-      </div>
-      <button class="btn btn-primary" id="save" type="button" disabled data-i18n="download">Save Image</button>
-      <p class="note" id="note" role="status"></p>
     </div>
 
   </aside>
@@ -123,6 +112,7 @@
 
 <dialog id="dlgMenu" class="msheet">
   <div class="row1"><b>Émulsion</b><button class="x" type="button" data-close data-i18n-aria="close"><span class="material-symbols-outlined" aria-hidden="true">close</span></button></div>
+  <button class="btn btn-primary msheet-save" id="save" type="button" disabled data-i18n="download">Save Image</button>
   <button class="item" type="button" data-open="dlgHelp"><span data-i18n="help">Help</span><span class="material-symbols-outlined" aria-hidden="true">expand_more</span></button>
   <button class="item" type="button" data-open="dlgAbout"><span data-i18n="about">About</span><span class="material-symbols-outlined" aria-hidden="true">expand_more</span></button>
   <div class="opt"><span data-i18n="language">Language</span>
@@ -143,6 +133,36 @@
 <dialog id="dlgAbout" class="dlg" aria-labelledby="aboutT">
   <div class="dlg-h"><h2 id="aboutT" data-i18n="about_title">About Émulsion</h2><button class="x" type="button" data-close data-i18n-aria="close"><span class="material-symbols-outlined" aria-hidden="true">close</span></button></div>
   <div class="dlg-b" id="aboutBody"></div>
+</dialog>
+
+<dialog id="dlgSave" class="dlg dlg-save" aria-labelledby="saveT">
+  <div class="dlg-h">
+    <h2 id="saveT" data-i18n="save_title">Save Image</h2>
+    <div class="dlg-hr">
+      <small id="dims" class="dims-txt">—</small>
+      <button class="x" type="button" data-close data-i18n-aria="close"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
+    </div>
+  </div>
+  <div class="dlg-b save-b">
+    <div class="save-fname-row">
+      <label for="exportName" data-i18n="filename_label">Filename</label>
+      <div class="save-fname-wrap">
+        <input type="text" id="exportName" class="save-input" spellcheck="false" autocomplete="off">
+        <span id="exportExt" class="save-ext">.jpg</span>
+      </div>
+    </div>
+    <div class="save-opts">
+      <div class="btn-group seg" role="group" aria-label="File format" data-i18n-aria="file_format">
+        <button class="btn btn-secondary" id="fJpg" type="button">JPG</button>
+        <button class="btn btn-secondary" id="fPng" type="button">PNG</button>
+      </div>
+      <div class="meta">
+        <div class="sw"><label class="toggle-switch"><span class="toggle-switch-check-bar"><input class="toggle-switch-check" type="checkbox" role="switch" id="kExif"><span aria-hidden="true" class="toggle-switch-bar"><span class="toggle-switch-handle" data-label-off="" data-label-on=""></span></span></span><span class="toggle-switch-text toggle-switch-text-right" data-i18n="keep_camera">Keep camera data</span></label><label class="toggle-switch"><span class="toggle-switch-check-bar"><input class="toggle-switch-check" type="checkbox" role="switch" id="kGps"><span aria-hidden="true" class="toggle-switch-bar"><span class="toggle-switch-handle" data-label-off="" data-label-on=""></span></span></span><span class="toggle-switch-text toggle-switch-text-right" data-i18n="keep_location">Keep location</span></label></div>
+        <p class="meta-info" id="metaInfo">Camera data from the original photo is copied into the export.</p>
+      </div>
+    </div>
+    <button class="btn btn-primary save-confirm" id="saveConfirm" type="button" data-i18n="save_confirm">Save</button>
+  </div>
 </dialog>
 
 <script src="i18n.js"></script>

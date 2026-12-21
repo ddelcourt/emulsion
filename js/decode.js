@@ -51,7 +51,10 @@ export async function load(f) {
   const th = scaled(pv, G.prevW, G.prevH, 320); G.thumbW = th.width; G.thumbH = th.height;
   G.texPrev = upload(G.texPrev || G.gl.createTexture(), pv, G.gl.LINEAR); G.texThumb = upload(G.texThumb || G.gl.createTexture(), th, G.gl.LINEAR);
   const view = $('view'); view.width = G.prevW; view.height = G.prevH;
-  $('well').classList.add('has'); $('save').disabled = false; $('dims').textContent = `${G.W} × ${G.H}`;
+  $('well').classList.add('has');
+  $('dims').textContent = `${G.W} × ${G.H}`;
+  G.exportName = null;
+  ['save', 'saveNav'].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = false; });
   document.querySelectorAll('.pre').forEach(b => b.disabled = false);
   renderThumbs(); render(); caption(); note('');
 }

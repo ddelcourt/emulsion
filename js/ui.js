@@ -42,6 +42,7 @@ export function setPreset(i) {
 export function setFmt(f) {
   st.fmt = f; $('fJpg').classList.toggle('active', f === 'jpg'); $('fPng').classList.toggle('active', f === 'png');
   $('fJpg').setAttribute('aria-pressed', f === 'jpg'); $('fPng').setAttribute('aria-pressed', f === 'png');
+  $('exportExt').textContent = '.' + f;
   try { localStorage.setItem('emulsion.fmt', f); } catch(e) {}
 }
 
@@ -123,6 +124,7 @@ export function applyLang() {
   $('dropT').textContent = t(tc ? 'drop_title_touch' : 'drop_title'); $('dropX').innerHTML = t(tc ? 'drop_text_touch' : 'drop_text');
   document.querySelectorAll('[data-setlang]').forEach(b => { const on = b.dataset.setlang === G.lang; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); });
   $('save').textContent = t(G.shareFile ? 'share_btn' : 'download');
+  ['saveNav'].forEach(id => { const b = document.getElementById(id); if (b) b.textContent = $('save').textContent; });
   if (G.exifRaw) G.exifInfo = exifSummary(G.exifRaw);
   caption(); metaUI(); drawCurves();
   if ($('dlgHelp').open) renderDoc('help'); if ($('dlgAbout').open) renderDoc('about');
@@ -146,7 +148,24 @@ export function initUI() {
 
   $('fJpg').onclick = () => setFmt('jpg'); $('fPng').onclick = () => setFmt('png');
   try { const f = localStorage.getItem('emulsion.fmt'); setFmt(f === 'png' ? 'png' : 'jpg'); } catch(e) { setFmt('jpg'); }
-  $('save').onclick = exportImage;
+
+  function openSaveDlg() {
+    if (!G.img) return;
+    $('exportName').value = G.exportName || G.img.base;
+    metaUI();
+    openDlg('dlgSave');
+  }
+  function confirmSave() {
+    const raw = $('exportName').value.trim();
+    G.exportName = raw || null;
+    $('dlgSave').close();
+    exportImage();
+  }
+  const saveBtnClick = () => { if (!G.img) return; if (G.shareFile) { exportImage(); return; } openSaveDlg(); };
+  ['save', 'saveNav'].forEach(id => { const b = document.getElementById(id); if (b) b.onclick = saveBtnClick; });
+  $('saveConfirm').onclick = confirmSave;
+  $('exportName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); confirmSave(); } });
+
   $('kExif').onchange = e => { G.meta.camera = e.target.checked; saveMeta(); metaUI(); clearShare(); };
   $('kGps').onchange = e => { G.meta.gps = e.target.checked; saveMeta(); metaUI(); clearShare(); };
   metaUI();

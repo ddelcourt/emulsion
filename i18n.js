@@ -44,6 +44,7 @@ en: {
   install_now: 'Install now', this_device: 'This device',
   n_doc_fail: 'This page could not be loaded. Check your connection and try again.',
   about_title: 'About Émulsion',
+  save_title: 'Save Image', filename_label: 'Filename', save_confirm: 'Save',
 },
 fr: {
   subtitle: 'Filtres couleur vintage pour vos photographies, d’après CSSgram. Export en pleine résolution.',
@@ -85,5 +86,6 @@ fr: {
   install_now: 'Installer maintenant', this_device: 'Cet appareil',
   n_doc_fail: 'Cette page n’a pas pu être chargée. Vérifiez votre connexion et réessayez.',
   about_title: 'À propos d’Émulsion',
+  save_title: 'Enregistrer l’image', filename_label: 'Nom du fichier', save_confirm: 'Enregistrer',
 }
 };

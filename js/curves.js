@@ -80,10 +80,10 @@ export function drawCurves() {
   s += `<line class="base" x1="0" y1="256" x2="256" y2="0"/>`;
   for (const k of ['rgb','r','g','b']) if (k !== G.ch && !isLinear(st.curves[k])) s += `<path class="ghost" stroke="${CH[k]}" d="${pathOf(st.curves[k])}"/>`;
   s += `<path class="curve" stroke="${col}" d="${pathOf(pts)}"/>`;
-  pts.forEach((p, i) => { s += `<rect class="pt${i === G.sel ? ' on' : ''}${G.drag && G.drag.i === i && G.drag.out ? ' gone' : ''}" style="color:${col}" stroke="${col}" x="${p[0]*256-4.5}" y="${(1-p[1])*256-4.5}" width="9" height="9"/>`; });
+  pts.forEach((p, i) => { s += `<circle class="pt${i === G.sel ? ' on' : ''}${G.drag && G.drag.i === i && G.drag.out ? ' gone' : ''}" style="color:${col}" stroke="${col}" cx="${p[0]*256}" cy="${(1-p[1])*256}" r="4.5"/>`; });
   cv.innerHTML = s;
   document.querySelectorAll('[data-ch]').forEach(b => { const on = b.dataset.ch === G.ch; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); });
-  const p = pts[G.sel]; $('cvRead').textContent = p ? t('cv_read', {i:Math.round(p[0]*255), o:Math.round(p[1]*255)}) : t('cv_hint');
+  const p = pts[G.sel]; $('cvRead').textContent = p ? t('cv_read', {i:Math.round(p[0]*255), o:Math.round(p[1]*255)}) : '';
 }
 
 export function curvesChanged(custom=true) {

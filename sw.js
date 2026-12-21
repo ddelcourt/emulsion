@@ -1,7 +1,7 @@
 /* Émulsion service worker: caches the whole app so it opens and works offline.
    Bump VERSION on every deploy; the new version installs in the background
    and takes over the next time the app is opened. */
-const VERSION = 'emulsion-2026-12-20-12';
+const VERSION = 'emulsion-2026-12-21-3';
 const ASSETS = [
   './',
   'index.html',

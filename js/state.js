@@ -13,6 +13,7 @@ export const G = {
   hist:{rgb:null,r:null,g:null,b:null}, histT:0, histFb:null,
   raf:0,
   ch:'rgb', sel:-1, drag:null,
+  exportName: null,
 };
 G.lang = (() => {
   try { const l = localStorage.getItem('emulsion.lang'); if (l === 'en' || l === 'fr') return l; } catch(e) {}
@@ -22,7 +23,7 @@ G.lang = (() => {
   }
   return 'en';
 })();
-export const APP_VERSION = '1.3 · 2026-12-20';
+export const APP_VERSION = '1.4 · 2026-12-21';
 export function t(k, v) {
   const D = window.I18N || {};
   let s = (D[G.lang] && D[G.lang][k]) ?? (D.en && D.en[k]) ?? k;

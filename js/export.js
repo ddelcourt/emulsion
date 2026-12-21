@@ -13,8 +13,7 @@ export const CANVAS_MAX = 16e6;  /* iPhone Safari refuses canvases above ~16.7 m
 export function clearShare() {
   if (!G.shareFile) return;
   G.shareFile = null;
-  $('save').textContent = t('download');
-  $('save').classList.remove('ready');
+  ['save', 'saveNav'].forEach(id => { const b = document.getElementById(id); if (b) { b.textContent = t('download'); b.classList.remove('ready'); } });
 }
 
 export function anchorSave(blob, name) {
@@ -29,7 +28,8 @@ export async function deliver(blob, name) {
   const mb = (blob.size/1048576).toFixed(1), info = `${name} · ${G.W} × ${G.H} · ${mb} MB`;
   const file = new File([blob], name, {type:blob.type});
   if (touch() && navigator.canShare?.({files:[file]})) {
-    G.shareFile = file; $('save').textContent = t('share_btn'); $('save').classList.add('ready');
+    G.shareFile = file;
+    ['save', 'saveNav'].forEach(id => { const b = document.getElementById(id); if (b) { b.textContent = t('share_btn'); b.classList.add('ready'); } });
     note(t('n_ready', {info})); return;
   }
   anchorSave(blob, name); note(t('n_exported', {info}));
@@ -111,7 +111,8 @@ export function pngWriter(w, h) {
 export async function exportImage() {
   if (!G.img) return;
   if (G.shareFile) return shareNow();
-  const btn = $('save'); btn.disabled = true;
+  const btns = ['save', 'saveNav'].map(id => document.getElementById(id)).filter(Boolean);
+  btns.forEach(b => b.disabled = true);
   const png = st.fmt === 'png', mime = png ? 'image/png' : 'image/jpeg';
   try {
     let blob = null;
@@ -120,7 +121,8 @@ export async function exportImage() {
     progress(1, '');
     const slug = PRESETS[st.preset].name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
     blob = await attachExif(blob, png);
-    await deliver(blob, `${G.img.base}_${slug}.${png?'png':'jpg'}`);
+    const baseName = G.exportName || `${G.img.base}_${slug}`;
+    await deliver(blob, `${baseName}.${png?'png':'jpg'}`);
   } catch(e) { note(t('n_failed', {e:e?.message||e})); }
-  finally { btn.disabled = false; setTimeout(() => $('busy').style.width = '0', 400); }
+  finally { btns.forEach(b => b.disabled = false); setTimeout(() => $('busy').style.width = '0', 400); }
 }

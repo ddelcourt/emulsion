@@ -14,7 +14,7 @@
 .srow output{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute);font-size:12px}
 .clay-range-input .clay-range-track{background:var(--line)!important;height:2px!important;margin-top:-1px!important;width:100%;border-radius:0!important}
 .clay-range-input .clay-range-progress{background:var(--ink)!important;height:2px!important;margin-top:-1px!important}
-.clay-range-input .clay-range-thumb{background:var(--ink)!important;border:0!important;box-shadow:none!important;width:12px!important;height:12px!important;margin-top:-6px!important;position:absolute;right:-6px;top:50%}
+.clay-range-input .clay-range-thumb{background:var(--ink)!important;border:0!important;box-shadow:none!important;width:12px!important;height:12px!important;margin-top:-6px!important;position:absolute;right:-6px;top:50%;border-radius:50%!important}
 .clay-range-input .form-control-range{height:30px;width:100%;display:block}
 .clay-range-input .form-control-range:focus-visible{outline:none!important}
 .clay-range-input .form-control-range:focus-visible~.clay-range-progress .clay-range-thumb{background:var(--acc)!important;box-shadow:none!important}
