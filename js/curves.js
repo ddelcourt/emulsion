@@ -48,7 +48,7 @@ export function buildLUT() {
 
 export const isAllLinear = () => ['rgb','r','g','b'].every(k => isLinear(st.curves[k]));
 
-/* histogram of the image going into the curves (after preset + adjustments) */
+/* histogram of the graded result: preset + adjustments + curves + intensity (effects excluded) */
 export function histSoon() { clearTimeout(G.histT); G.histT = setTimeout(computeHist, 140); }
 
 export function computeHist() {
@@ -58,9 +58,8 @@ export function computeHist() {
     if (G.histFb) { gl.deleteFramebuffer(G.histFb.f); gl.deleteTexture(G.histFb.t); }
     G.histFb = makeFbo(G.thumbW, G.thumbH); G.histFb.w = G.thumbW; G.histFb.h = G.thumbH;
   }
-  /* always use full intensity for the histogram: it shows the signal going into the curves,
-     independent of the intensity blend that is applied after them */
-  setUniforms(st.preset, 100, st.adj); draw(G.texThumb, G.thumbW, G.thumbH, G.histFb.f, [0,0], [1,1], G.idTex);
+  /* the colour grade as displayed, minus the effects (grain, vignette), which are not colour grading */
+  setUniforms(st.preset, st.amt, {...st.adj, vig:0, grain:0}); draw(G.texThumb, G.thumbW, G.thumbH, G.histFb.f, [0,0], [1,1]);
   const px = new Uint8Array(G.thumbW*G.thumbH*4); gl.readPixels(0, 0, G.thumbW, G.thumbH, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   const h = { rgb:new Float32Array(256), r:new Float32Array(256), g:new Float32Array(256), b:new Float32Array(256) };
   for (let i = 0; i < px.length; i += 4) { const r = px[i], g = px[i+1], b = px[i+2]; h.r[r]++; h.g[g]++; h.b[b]++; h.rgb[Math.round(.299*r+.587*g+.114*b)]++; }
@@ -93,7 +92,7 @@ export function curvesChanged(custom=true) {
     const atSeed = ['rgb','r','g','b'].every(k => { const a = st.curves[k], b = seed[k]; return a.length === b.length && a.every((p, i) => Math.abs(p[0]-b[i][0]) < .001 && Math.abs(p[1]-b[i][1]) < .001); });
     $('cvPreset').value = atSeed && !isAllLinear() ? 'preset' : isAllLinear() ? 'linear' : 'custom';
   }
-  buildLUT(); drawCurves(); render(false);
+  buildLUT(); drawCurves(); render(false); histSoon();
 }
 
 /* Compute per-channel seed curves by running the preset through the full WebGL shader

@@ -1,4 +1,4 @@
-import { G, st, t } from './state.js';
+import { G, st, t, liveAdj } from './state.js';
 import { PRESETS } from './presets.js';
 import { setUniforms, draw, makeFbo, upload } from './webgl.js';
 import { attachExif, chunk } from './exif.js';
@@ -47,7 +47,7 @@ export async function renderTiles(Tm, onTile, onRowDone) {
   const tile = document.createElement('canvas'), tx = tile.getContext('2d'), tex = gl.createTexture(), fb = makeFbo(Tm, Tm), buf = new Uint8Array(Tm*Tm*4);
   const nx = Math.ceil(G.W/Tm), ny = Math.ceil(G.H/Tm), n = nx*ny; let k = 0;
   try {
-    setUniforms(st.preset, st.amt, st.adj);
+    setUniforms(st.preset, st.amt, liveAdj());
     for (let ty = 0; ty < ny; ty++) {
       for (let txi = 0; txi < nx; txi++) {
         const sx = txi*Tm, sy = ty*Tm, sw = Math.min(Tm, G.W-sx), sh = Math.min(Tm, G.H-sy);
@@ -125,4 +125,35 @@ export async function exportImage() {
     await deliver(blob, `${baseName}.${png?'png':'jpg'}`);
   } catch(e) { note(t('n_failed', {e:e?.message||e})); }
   finally { btns.forEach(b => b.disabled = false); setTimeout(() => $('busy').style.width = '0', 400); }
+}
+
+/* Export the colour pipeline (preset + adjustments + curves + intensity) as a 33³ .cube LUT.
+   Spatial effects (vignette, grain, gradient layers) cannot live in a 3D LUT and are left out. */
+export async function exportLUT() {
+  if (!G.img) return;
+  const N = 33, W = N*N, gl = G.gl;
+  const px = new Uint8ClampedArray(W*N*4);
+  for (let g = 0; g < N; g++) for (let b = 0; b < N; b++) for (let r = 0; r < N; r++) {
+    const i = (g*W + b*N + r)*4;
+    px[i] = Math.round(r/(N-1)*255); px[i+1] = Math.round(g/(N-1)*255); px[i+2] = Math.round(b/(N-1)*255); px[i+3] = 255;
+  }
+  const tex = gl.createTexture(), fb = makeFbo(W, N), buf = new Uint8Array(W*N*4);
+  try {
+    upload(tex, new ImageData(px, W, N), gl.NEAREST);
+    setUniforms(st.preset, G.savedAmt ?? st.amt, {...st.adj, vig:0, grain:0}, false, true);
+    draw(tex, W, N, fb.f);
+    gl.readPixels(0, 0, W, N, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+    const slug = PRESETS[st.preset].name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const base = (G.exportName || `${G.img.base}_${slug}`).replace(/"/g, '');
+    const lines = [`TITLE "${base}"`, `LUT_3D_SIZE ${N}`, 'DOMAIN_MIN 0.0 0.0 0.0', 'DOMAIN_MAX 1.0 1.0 1.0', ''];
+    /* .cube order: red varies fastest, then green, then blue */
+    for (let b = 0; b < N; b++) for (let g = 0; g < N; g++) for (let r = 0; r < N; r++) {
+      const i = (g*W + b*N + r)*4;
+      lines.push(`${(buf[i]/255).toFixed(6)} ${(buf[i+1]/255).toFixed(6)} ${(buf[i+2]/255).toFixed(6)}`);
+    }
+    const blob = new Blob([lines.join('\n') + '\n'], {type:'text/plain'});
+    anchorSave(blob, `${base}.cube`);
+    note(t('n_exported', {info:`${base}.cube · ${N}³`}));
+  } catch(e) { note(t('n_failed', {e:e?.message||e})); }
+  finally { gl.deleteFramebuffer(fb.f); gl.deleteTexture(fb.t); gl.deleteTexture(tex); gl.bindFramebuffer(gl.FRAMEBUFFER, null); render(); }
 }

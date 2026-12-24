@@ -2,7 +2,7 @@ import { G, st, t, pct, APP_VERSION } from './state.js';
 import { PRESETS } from './presets.js';
 import { buildLUT, drawCurves, curvesChanged, presetSeedCurves, bestChannel, isAllLinear, LINEAR, CPRE, histSoon, curveFn, clamp01 } from './curves.js';
 import { load } from './decode.js';
-import { exportImage, clearShare } from './export.js';
+import { exportImage, clearShare, exportLUT } from './export.js';
 import { render } from './renderer.js';
 import { exifSummary, metaUI, saveMeta } from './exif.js';
 
@@ -23,7 +23,9 @@ export function slider(id, key, min, max, val, extra = '') {
   <output for="${id}">${val}</output></div>`;
 }
 export function syncSlider(el) { const p = (el.value-el.min)/(el.max-el.min)*100; const r = el.closest('.srow'); r.querySelector('.clay-range-progress').style.width = p+'%'; r.querySelector('output').textContent = el.value; }
-export const ADJ = [['exp',-100,100],['con',-100,100],['sat',-100,100],['warm',-100,100],['tint',-100,100],['fade',0,100],['vig',0,100],['grain',0,100]];
+export const ADJ = [['exp',-100,100],['con',-100,100],['sat',-100,100],['warm',-100,100],['tint',-100,100],['fade',0,100]];
+/* effects (not colour grading): sliders live on the stage, next to Intensity */
+export const FX = [['grain',0,100],['vig',0,100]];
 
 export function buildGrid() {
   $('grid').innerHTML = PRESETS.map((p, i) => `<button class="pre" type="button" data-i="${i}" aria-pressed="${i === st.preset}"><canvas width="${TH}" height="${TH}"></canvas>${p.name}</button>`).join('');
@@ -71,7 +73,6 @@ export function caption() {
   $('cap').innerHTML = '';
   const add = (t, b) => { const e = document.createElement(b ? 'strong' : 'span'); e.textContent = t; $('cap').append(e); return e; };
   add(G.fileName, 1); add(`${G.W} × ${G.H} px`); add(st.preset ? t('at', {name:P.name, n:st.amt}) : P.name);
-  const r = document.createElement('button'); r.type = 'button'; r.textContent = t('replace'); r.onclick = () => $('file').click(); $('cap').append(r);
 }
 
 const DOCS = new Map(); let docSeq = 0;
@@ -153,6 +154,7 @@ function cvPos(e) { const r = $('cv').getBoundingClientRect(); return [(e.client
 
 export function initUI() {
   $('amtRow').innerHTML = slider('amt', 'amount', 0, 100, st.amt, 'acc');
+  FX.forEach(([k, a, b]) => { $(k === 'vig' ? 'vigRow' : 'grainRow').innerHTML = slider('a_'+k, 'adj_'+k, a, b, st.adj[k]); });
   $('adj').innerHTML = ADJ.map(([k, a, b]) => slider('a_'+k, 'adj_'+k, a, b, st.adj[k])).join('');
   buildGrid();
   if (!G.img) document.querySelectorAll('.pre').forEach(b => b.disabled = true);
@@ -178,6 +180,24 @@ export function initUI() {
   ['save', 'saveNav'].forEach(id => { const b = document.getElementById(id); if (b) b.onclick = saveBtnClick; });
   $('saveConfirm').onclick = confirmSave;
   $('exportName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); confirmSave(); } });
+  $('exportLut').onclick = exportLUT;
+  $('btnReplace').onclick = () => $('file').click();
+
+  /* Original toggle */
+  $('btnOriginal').onclick = () => {
+    if (!G.img) return;
+    if (G.savedAmt !== null) {
+      st.amt = G.savedAmt; G.savedAmt = null;
+      $('btnOriginal').classList.remove('active'); $('btnOriginal').setAttribute('aria-pressed','false');
+      const el = $('amt'); if (el) { el.value = st.amt; syncSlider(el); }
+    } else {
+      G.savedAmt = st.amt > 0 ? st.amt : 100;
+      st.amt = 0;
+      $('btnOriginal').classList.add('active'); $('btnOriginal').setAttribute('aria-pressed','true');
+      const el = $('amt'); if (el) { el.value = 0; syncSlider(el); }
+    }
+    caption(); render();
+  };
 
   $('kExif').onchange = e => { G.meta.camera = e.target.checked; saveMeta(); metaUI(); clearShare(); };
   $('kGps').onchange = e => { G.meta.gps = e.target.checked; saveMeta(); metaUI(); clearShare(); };
@@ -251,10 +271,21 @@ export function initUI() {
   /* Sliders */
   document.querySelector('.side').addEventListener('input', e => {
     const el = e.target; if (el.type !== 'range') return; syncSlider(el);
-    if (el.id === 'amt') st.amt = +el.value; else st.adj[el.id.slice(2)] = +el.value; caption(); render();
+    st.adj[el.id.slice(2)] = +el.value; caption(); render();
   });
   document.querySelector('.side').addEventListener('dblclick', e => {
-    const l = e.target.closest('.srow label'); if (!l) return; const el = $(l.htmlFor); el.value = el.id === 'amt' ? 100 : 0; el.dispatchEvent(new Event('input', {bubbles:true}));
+    const l = e.target.closest('.srow label'); if (!l) return; const el = $(l.htmlFor); el.value = 0; el.dispatchEvent(new Event('input', {bubbles:true}));
+  });
+  /* Stage sliders: intensity, grain, vignette (double-click a label to reset) */
+  $('stageInt').addEventListener('input', e => {
+    const el = e.target; if (el.type !== 'range') return; syncSlider(el);
+    if (el.id !== 'amt') { st.adj[el.id.slice(2)] = +el.value; caption(); render(); return; }
+    if (G.savedAmt !== null) { G.savedAmt = null; $('btnOriginal').classList.remove('active'); $('btnOriginal').setAttribute('aria-pressed','false'); }
+    st.amt = +el.value; caption(); render();
+  });
+  $('stageInt').addEventListener('dblclick', e => {
+    const g = e.target.closest('.si-grp'); const el = g && g.querySelector('input[type=range]'); if (!el) return;
+    el.value = el.id === 'amt' ? 100 : 0; el.dispatchEvent(new Event('input', {bubbles:true}));
   });
   $('resetAdj').onclick = () => { ADJ.forEach(([k]) => { st.adj[k] = 0; const el = $('a_'+k); el.value = 0; syncSlider(el); }); render(); };
 
@@ -270,6 +301,7 @@ export function initUI() {
   document.querySelectorAll('[data-setlang]').forEach(b => b.addEventListener('click', () => setLang(b.dataset.setlang)));
 
   /* Fullscreen */
+  let wasAppFullscreen = false;
   function toggleFullscreen() {
     const el = document.getElementById('stageEl');
     if (!el) return;
@@ -277,6 +309,7 @@ export function initUI() {
     if (fsEl === el) {
       (document.exitFullscreen || document.webkitExitFullscreen).call(document);
     } else {
+      wasAppFullscreen = (fsEl === document.documentElement);
       (el.requestFullscreen || el.webkitRequestFullscreen).call(el).catch(() => {});
     }
   }
@@ -284,23 +317,31 @@ export function initUI() {
     const el = document.documentElement;
     const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
     if (fsEl === el) {
+      wasAppFullscreen = false;
       (document.exitFullscreen || document.webkitExitFullscreen).call(document);
     } else {
+      wasAppFullscreen = false;
       (el.requestFullscreen || el.webkitRequestFullscreen).call(el).catch(() => {});
     }
   }
   function onFullscreenChange() {
     const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
     const isStageFS = fsEl === document.getElementById('stageEl');
-    const isAppFS = fsEl === document.documentElement;
+    const isAppFS   = fsEl === document.documentElement;
+    if (!isStageFS && !isAppFS && wasAppFullscreen) {
+      wasAppFullscreen = false;
+      document.documentElement.requestFullscreen?.().catch(() => {});
+      return;
+    }
+    if (!isStageFS) wasAppFullscreen = false;
     const stageIcon = document.querySelector('#btnFullscreen .material-symbols-outlined');
-    const stageBtn = document.getElementById('btnFullscreen');
+    const stageBtn  = document.getElementById('btnFullscreen');
     if (stageIcon) stageIcon.textContent = isStageFS ? 'fullscreen_exit' : 'fullscreen';
-    if (stageBtn) { const l = t(isStageFS ? 'fullscreen_exit' : 'fullscreen'); stageBtn.setAttribute('aria-label', l); stageBtn.title = l; }
+    if (stageBtn)  { const l = t(isStageFS ? 'fullscreen_exit' : 'fullscreen'); stageBtn.setAttribute('aria-label', l); stageBtn.title = l; }
     const appIcon = document.querySelector('#btnAppFullscreen .material-symbols-outlined');
-    const appBtn = document.getElementById('btnAppFullscreen');
+    const appBtn  = document.getElementById('btnAppFullscreen');
     if (appIcon) appIcon.textContent = isAppFS ? 'fullscreen_exit' : 'fullscreen';
-    if (appBtn) { const l = t(isAppFS ? 'fullscreen_exit' : 'fullscreen'); appBtn.setAttribute('aria-label', l); appBtn.title = l; }
+    if (appBtn)  { const l = t(isAppFS ? 'fullscreen_exit' : 'fullscreen'); appBtn.setAttribute('aria-label', l); appBtn.title = l; }
   }
   $('btnFullscreen').onclick = toggleFullscreen;
   $('btnAppFullscreen').onclick = toggleAppFullscreen;

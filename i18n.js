@@ -12,7 +12,7 @@ en: {
   drop_text: 'Or <em>click to choose a file</em>. JPG, HEIC, PNG or WebP. Everything runs in your browser; the photo never leaves your computer.',
   drop_title_touch: 'Choose a photo.',
   drop_text_touch: '<em>Tap here</em> to pick one from your library. Everything runs on your device; the photo never leaves it.',
-  no_photo: 'No photograph loaded.', replace: 'Replace photograph', preview: 'Preview of the edited photograph',
+  no_photo: 'No photograph loaded.', replace: 'New Photo', preview: 'Preview of the edited photograph',
   at: '{name} at {n}%',
   presets: 'Presets', intensity: 'Intensity', amount: 'Amount', adjustments: 'Adjustments', reset: 'Reset',
   adj_exp: 'Exposure', adj_con: 'Contrast', adj_sat: 'Saturation', adj_warm: 'Warmth', adj_tint: 'Tint',
@@ -46,6 +46,7 @@ en: {
   about_title: 'About Émulsion',
   save_title: 'Save Image', filename_label: 'Filename', save_confirm: 'Save',
   fullscreen: 'Fullscreen', fullscreen_exit: 'Exit fullscreen',
+  original: 'Original', export_lut: 'Export LUT (.cube)',
 },
 fr: {
   subtitle: 'Outil d’étalonnage couleur pour photos',
@@ -55,7 +56,7 @@ fr: {
   drop_text: 'Ou <em>cliquez pour choisir un fichier</em>. JPG, HEIC, PNG ou WebP. Tout se passe dans votre navigateur\u202F: la photo ne quitte jamais votre ordinateur.',
   drop_title_touch: 'Choisissez une photo.',
   drop_text_touch: '<em>Touchez ici</em> pour en choisir une dans votre photothèque. Tout se passe sur votre appareil\u202F: la photo ne le quitte jamais.',
-  no_photo: 'Aucune photographie chargée.', replace: 'Remplacer la photographie', preview: 'Aperçu de la photographie retouchée',
+  no_photo: 'Aucune photographie chargée.', replace: 'Nouvelle photo', preview: 'Aperçu de la photographie retouchée',
   at: '{name} à {n}\u00A0%',
   presets: 'Filtres', intensity: 'Intensité', amount: 'Dosage', adjustments: 'Réglages', reset: 'Réinitialiser',
   adj_exp: 'Exposition', adj_con: 'Contraste', adj_sat: 'Saturation', adj_warm: 'Chaleur', adj_tint: 'Teinte',
@@ -89,5 +90,6 @@ fr: {
   about_title: 'À propos d’Émulsion',
   save_title: 'Enregistrer l’image', filename_label: 'Nom du fichier', save_confirm: 'Enregistrer',
   fullscreen: 'Plein écran', fullscreen_exit: 'Quitter le plein écran',
+  original: 'Original', export_lut: 'Exporter le LUT (.cube)',
 }
 };

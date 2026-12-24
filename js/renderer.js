@@ -1,4 +1,4 @@
-import { G, st } from './state.js';
+import { G, st, liveAdj } from './state.js';
 import { PRESETS } from './presets.js';
 import { setUniforms, draw, makeFbo } from './webgl.js';
 import { curveFn, buildLUT, clamp01, drawCurves, presetSeedCurves, histSoon } from './curves.js';
@@ -13,7 +13,7 @@ export function render(hist = true) {
   G.raf = requestAnimationFrame(() => {
     G.raf = 0;
     if (!G.texPrev) return;
-    setUniforms(st.preset, st.amt, st.adj);
+    setUniforms(st.preset, st.amt, liveAdj());
     draw(G.texPrev, G.prevW, G.prevH, null);
   });
 }

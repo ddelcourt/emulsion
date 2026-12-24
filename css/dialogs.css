@@ -63,4 +63,5 @@ dialog::backdrop{background:rgba(0,0,0,.62)}
 .save-ext{flex:none;padding:0 10px;height:40px;display:flex;align-items:center;font-size:14px;color:var(--mute);border:1px solid var(--line);border-left:0;background:transparent;user-select:none}
 .save-opts{display:flex;flex-direction:column;gap:14px}
 .save-confirm{width:100%;min-height:48px;font-size:15px!important}
+#exportLut{width:100%;min-height:40px;font-size:13px!important}
 @media (max-width:600px){.save-b{padding-top:16px!important}}

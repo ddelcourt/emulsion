@@ -13,7 +13,7 @@ export const G = {
   hist:{rgb:null,r:null,g:null,b:null}, histT:0, histFb:null,
   raf:0,
   ch:'rgb', sel:-1, drag:null,
-  exportName: null,
+  exportName: null, savedAmt: null,
 };
 G.lang = (() => {
   try { const l = localStorage.getItem('emulsion.lang'); if (l === 'en' || l === 'fr') return l; } catch(e) {}
@@ -31,3 +31,6 @@ export function t(k, v) {
   return s;
 }
 export const pct = n => n + (G.lang === 'fr' ? '\u00A0%' : '%');
+
+/* Adjustments as rendered: while "Original" is on, the effects (vignette, grain) are switched off too */
+export const liveAdj = () => G.savedAmt !== null ? {...st.adj, vig:0, grain:0} : st.adj;

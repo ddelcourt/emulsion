@@ -61,7 +61,29 @@
       <div class="busy" id="busy"></div>
       <button class="btn-fullscreen" id="btnFullscreen" type="button" data-i18n-aria="fullscreen" aria-label="Fullscreen" title="Fullscreen"><span class="material-symbols-outlined" aria-hidden="true">fullscreen</span></button>
     </div>
-    <div class="cap" id="cap"><span data-i18n="no_photo">No photograph loaded.</span></div>
+    <div class="stage-bottom">
+      <div class="stage-int" id="stageInt">
+        <div class="si-grp si-main">
+          <span class="si-lbl" data-i18n="intensity">Intensity</span>
+          <div class="si-sl" id="amtRow"></div>
+        </div>
+        <div class="si-grp">
+          <span class="si-lbl" data-i18n="adj_grain">Grain</span>
+          <div class="si-sl" id="grainRow"></div>
+        </div>
+        <div class="si-grp">
+          <span class="si-lbl" data-i18n="adj_vig">Vignette</span>
+          <div class="si-sl" id="vigRow"></div>
+        </div>
+      </div>
+      <div class="cap-row">
+        <div class="cap" id="cap"><span data-i18n="no_photo">No photograph loaded.</span></div>
+        <div class="cap-act">
+          <button class="btn-original" id="btnOriginal" type="button" role="switch" aria-pressed="false" data-i18n="original">Original</button>
+          <button class="btn-original" id="btnReplace" type="button" data-i18n="replace">New Photo</button>
+        </div>
+      </div>
+    </div>
     <p class="note stage-note" id="note" role="status"></p>
     <input type="file" id="file" accept="image/*,.heic,.heif" hidden>
   </section>
@@ -72,12 +94,6 @@
       <h2><button class="tog" type="button" aria-expanded="true" aria-controls="sec-presets"><span class="material-symbols-outlined" aria-hidden="true">expand_more</span><span data-i18n="presets">Presets</span></button> <small id="pName">Original</small></h2>
       <div class="body" id="sec-presets">
       <div class="grid" id="grid" role="group" aria-label="Presets"></div>
-      </div>
-    </div>
-    <div class="blk intensity-blk">
-      <div class="intensity-row">
-        <span class="intensity-lbl" data-i18n="intensity">Intensity</span>
-        <div id="amtRow"></div>
       </div>
     </div>
     <div class="blk">
@@ -168,6 +184,7 @@
       </div>
     </div>
     <button class="btn btn-primary save-confirm" id="saveConfirm" type="button" data-i18n="save_confirm">Save</button>
+    <button class="btn btn-secondary" id="exportLut" type="button" data-i18n="export_lut">Export LUT (.cube)</button>
   </div>
 </dialog>
 

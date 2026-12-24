@@ -58,13 +58,15 @@ void main(){
  c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.+uSat);
  c*=vec3(1.+.12*uWarm,1.-.08*uTint,1.-.12*uWarm);
  c=uFade*.16+c*(1.-uFade*.28);
+ c=clamp(c,0.,1.);
+ c=vec3(texture2D(uCurve,vec2(c.r*.99609375+.001953125,.5)).r,texture2D(uCurve,vec2(c.g*.99609375+.001953125,.5)).g,texture2D(uCurve,vec2(c.b*.99609375+.001953125,.5)).b);
+ c=mix(src.rgb,c,uAmt);
+ /* effects stage: not colour grading, so applied after the intensity blend and unaffected by it */
  float d=length((p-.5)*uFull)/(.5*length(uFull));
  c*=1.-uVig*.85*smoothstep(.3,1.05,d);
  if(uGrain>0.){vec2 q=floor(p*uFull/uGrainPx);float h=fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453);
   float l=dot(c,vec3(.299,.587,.114));c+=(h-.5)*uGrain*.22*(1.-abs(l-.5)*1.2);}
  c=clamp(c,0.,1.);
- c=vec3(texture2D(uCurve,vec2(c.r*.99609375+.001953125,.5)).r,texture2D(uCurve,vec2(c.g*.99609375+.001953125,.5)).g,texture2D(uCurve,vec2(c.b*.99609375+.001953125,.5)).b);
- c=mix(src.rgb,c,uAmt);
  gl_FragColor=vec4(c,src.a);
 }`;
 
@@ -110,7 +112,7 @@ export function upload(tex, src, f) {
      • ALL matrix ops run so every tonal op is captured.
      • ONLY solid-fill layers run (position-independent, can be baked).
      • Gradient layers are skipped (spatial, stay shader-only). */
-export function setUniforms(pi, amt, adj, forSeed=false) {
+export function setUniforms(pi, amt, adj, forSeed=false, colorOnly=false) {
   const gl = G.gl;
   const P = PRESETS[pi];
   const ops = (forSeed ? P.f : P.f.filter(([fn]) => !CURVE_OPS.has(fn))).map(filterOp);
@@ -120,6 +122,7 @@ export function setUniforms(pi, amt, adj, forSeed=false) {
   const LT = [-1,-1], LM = [0,0], LN = [0,0], LA = [0,0], LG = new Float32Array(8), Col = new Float32Array(32), Pos = new Float32Array(8);
   [0,1].forEach(k => { const l = P.L[k]; if (!l) return;
     const isSolid = l.fill.type === 'solid';
+    if (colorOnly) return;            /* LUT export: spatial gradient layers cannot be represented */
     if (!forSeed && isSolid) return;  /* normal render: solid fills are in the LUT */
     if (forSeed && !isSolid) return;  /* seed analysis: skip gradient fills (spatial-only) */
     const f = l.fill, s = stopsOf(f);
