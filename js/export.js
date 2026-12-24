@@ -13,7 +13,7 @@ export const CANVAS_MAX = 16e6;  /* iPhone Safari refuses canvases above ~16.7 m
 export function clearShare() {
   if (!G.shareFile) return;
   G.shareFile = null;
-  ['save', 'saveNav'].forEach(id => { const b = document.getElementById(id); if (b) { b.textContent = t('download'); b.classList.remove('ready'); } });
+  ['save', 'saveNav', 'saveM'].forEach(id => { const b = document.getElementById(id); if (b) { b.textContent = t('download'); b.classList.remove('ready'); } });
 }
 
 export function anchorSave(blob, name) {
@@ -29,7 +29,7 @@ export async function deliver(blob, name) {
   const file = new File([blob], name, {type:blob.type});
   if (touch() && navigator.canShare?.({files:[file]})) {
     G.shareFile = file;
-    ['save', 'saveNav'].forEach(id => { const b = document.getElementById(id); if (b) { b.textContent = t('share_btn'); b.classList.add('ready'); } });
+    ['save', 'saveNav', 'saveM'].forEach(id => { const b = document.getElementById(id); if (b) { b.textContent = t('share_btn'); b.classList.add('ready'); } });
     note(t('n_ready', {info})); return;
   }
   anchorSave(blob, name); note(t('n_exported', {info}));
@@ -111,7 +111,7 @@ export function pngWriter(w, h) {
 export async function exportImage() {
   if (!G.img) return;
   if (G.shareFile) return shareNow();
-  const btns = ['save', 'saveNav'].map(id => document.getElementById(id)).filter(Boolean);
+  const btns = ['save', 'saveNav', 'saveM'].map(id => document.getElementById(id)).filter(Boolean);
   btns.forEach(b => b.disabled = true);
   const png = st.fmt === 'png', mime = png ? 'image/png' : 'image/jpeg';
   try {

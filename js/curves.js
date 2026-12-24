@@ -76,6 +76,7 @@ export function drawCurves() {
   const cv = $('cv'), pts = st.curves[G.ch], col = CH[G.ch];
   let s = `<path class="hist" d="${histPath(G.hist[G.ch])}"/>`;
   for (const g of [64,128,192]) s += `<line class="gr" x1="${g}" y1="0" x2="${g}" y2="256"/><line class="gr" x1="0" y1="${g}" x2="256" y2="${g}"/>`;
+  s += `<rect class="frame" x="0" y="0" width="256" height="256"/>`;
   s += `<line class="base" x1="0" y1="256" x2="256" y2="0"/>`;
   for (const k of ['rgb','r','g','b']) if (k !== G.ch && !isLinear(st.curves[k])) s += `<path class="ghost" stroke="${CH[k]}" d="${pathOf(st.curves[k])}"/>`;
   s += `<path class="curve" stroke="${col}" d="${pathOf(pts)}"/>`;

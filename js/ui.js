@@ -15,14 +15,16 @@ const touchMQ = matchMedia('(pointer:coarse) and (hover:none), (any-pointer:coar
 const touchOnly = () => touchMQ.matches || (navigator.maxTouchPoints > 0 && !matchMedia('(any-pointer:fine)').matches);
 touchMQ.addEventListener?.('change', () => applyLang());
 
+/* The invisible native thumb is 1.5rem wide, so its centre travels from .75rem to (100% - .75rem). Draw the visible thumb at that same spot so what you see is what you can grab. */
+const thumbW = p => `calc(.75rem + (100% - 1.5rem) * ${p/100})`;
 export function slider(id, key, min, max, val, extra = '') {
   const pct2 = (val-min)/(max-min)*100;
   return `<div class="srow clay-range ${extra}"><label for="${id}" data-i18n="${key}">${t(key)}</label>
   <div class="clay-range-input"><input class="form-control-range" id="${id}" type="range" min="${min}" max="${max}" step="1" value="${val}">
-  <div class="clay-range-track"></div><div class="clay-range-progress" style="width:${pct2}%"><div class="clay-range-thumb"></div></div></div>
+  <div class="clay-range-track"></div><div class="clay-range-progress" style="width:${thumbW(pct2)}"><div class="clay-range-thumb"></div></div></div>
   <output for="${id}">${val}</output></div>`;
 }
-export function syncSlider(el) { const p = (el.value-el.min)/(el.max-el.min)*100; const r = el.closest('.srow'); r.querySelector('.clay-range-progress').style.width = p+'%'; r.querySelector('output').textContent = el.value; }
+export function syncSlider(el) { const p = (el.value-el.min)/(el.max-el.min)*100; const r = el.closest('.srow'); r.querySelector('.clay-range-progress').style.width = thumbW(p); r.querySelector('output').textContent = el.value; }
 export const ADJ = [['exp',-100,100],['con',-100,100],['sat',-100,100],['warm',-100,100],['tint',-100,100],['fade',0,100]];
 /* effects (not colour grading): sliders live on the stage, next to Intensity */
 export const FX = [['grain',0,100],['vig',0,100]];
@@ -105,6 +107,16 @@ function setTab(name) {
   document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name));
   if (name === 'presets') centerPreset();
   if (name === 'curves') drawCurves();
+  viewAlign();
+}
+/* Mobile + Curves tab + landscape photo: slide the photo up under the parameter bar (CSS transition in mobile.css). */
+function viewAlign() {
+  const v = $('view'), side = document.querySelector('.side'); if (!v || !side) return;
+  const w = v.clientWidth, h = v.clientHeight, on = mqMobile.matches && side.dataset.tab === 'curves' && w > h && h > 0;
+  /* target: photo top edge sits right under the Intensity / Grain / Vignette bar */
+  const barH = document.querySelector('.stage-bottom')?.offsetHeight || 0, free = (v.parentNode.clientHeight - h) / 2;
+  v.style.setProperty('--vy', on ? Math.round(Math.min(barH - free, free)) + 'px' : '0px');
+  v.classList.toggle('vtop', on);
 }
 function placeActions() {
   const act = document.querySelector('.cap-act'); if (!act) return;
@@ -175,7 +187,7 @@ export function applyLang() {
   $('dropT').textContent = t(tc ? 'drop_title_touch' : 'drop_title'); $('dropX').innerHTML = t(tc ? 'drop_text_touch' : 'drop_text');
   document.querySelectorAll('[data-setlang]').forEach(b => { const on = b.dataset.setlang === G.lang; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); });
   $('save').textContent = t(G.shareFile ? 'share_btn' : 'download');
-  ['saveNav'].forEach(id => { const b = document.getElementById(id); if (b) b.textContent = $('save').textContent; });
+  ['saveNav', 'saveM'].forEach(id => { const b = document.getElementById(id); if (b) b.textContent = $('save').textContent; });
   if (G.exifRaw) G.exifInfo = exifSummary(G.exifRaw);
   buildAdjIcons(); caption(); metaUI(); drawCurves();
   if ($('dlgHelp').open) renderDoc('help'); if ($('dlgAbout').open) renderDoc('about');
@@ -214,7 +226,7 @@ export function initUI() {
     exportImage();
   }
   const saveBtnClick = () => { if (!G.img) return; if (G.shareFile) { exportImage(); return; } openSaveDlg(); };
-  ['save', 'saveNav'].forEach(id => { const b = document.getElementById(id); if (b) b.onclick = saveBtnClick; });
+  ['save', 'saveNav', 'saveM'].forEach(id => { const b = document.getElementById(id); if (b) b.onclick = saveBtnClick; });
   $('saveConfirm').onclick = confirmSave;
   $('exportName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); confirmSave(); } });
   $('exportLut').onclick = exportLUT;
@@ -226,6 +238,15 @@ export function initUI() {
   $('adjIcons').addEventListener('click', e => { const b = e.target.closest('.ai'); if (!b) return; adjOn = adjOn === b.dataset.k ? null : b.dataset.k; adjMarks(); });
   placeActions(); mqMobile.addEventListener('change', placeActions);
   setTab('presets');
+  /* toast: any note fades out after 2 s */
+  const noteEl = $('note'); let nt1, nt2;
+  new MutationObserver(() => {
+    if (!noteEl.textContent) return;
+    clearTimeout(nt1); clearTimeout(nt2); noteEl.classList.remove('out');
+    nt1 = setTimeout(() => noteEl.classList.add('out'), 2000);
+    nt2 = setTimeout(() => { noteEl.textContent = ''; noteEl.classList.remove('out'); }, 2400);
+  }).observe(noteEl, {childList:true, characterData:true, subtree:true});
+  const ro = new ResizeObserver(viewAlign); ro.observe($('view')); ro.observe($('view').parentNode); ro.observe(document.querySelector('.stage-bottom')); mqMobile.addEventListener('change', viewAlign);
 
   /* Original toggle */
   $('btnOriginal').onclick = () => {
@@ -259,7 +280,9 @@ export function initUI() {
   }));
 
   setMode(document.documentElement.dataset.mode === 'day' ? 'day' : 'night');
-  document.querySelectorAll('[data-setmode]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.setmode)));
+  document.querySelectorAll('[data-setmode]').forEach(b => b.addEventListener('click', () => { setMode(b.dataset.setmode); b.closest('dialog.msheet')?.close(); }));
+  /* mobile menu sheet is modal: tapping the dimmed area outside it closes it */
+  document.querySelectorAll('dialog.msheet').forEach(d => d.addEventListener('click', e => { if (e.target === d) { const r = d.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close(); } }));
 
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); G.installEvt = e; if ($('dlgHelp').open) renderDoc('help'); });
   addEventListener('appinstalled', () => { G.installEvt = null; if ($('dlgHelp').open) renderDoc('help'); });
@@ -267,6 +290,7 @@ export function initUI() {
   /* Curve editor channel buttons */
   document.querySelectorAll('[data-ch]').forEach(b => b.onclick = () => { G.ch = b.dataset.ch; G.sel = -1; drawCurves(); });
   $('cvReset').onclick = () => { const seed = presetSeedCurves(PRESETS[st.preset]); st.curves[G.ch] = seed[G.ch].map(p => p.slice()); G.sel = -1; curvesChanged(); };
+  $('cvResetM').onclick = () => $('cvResetAll').click();
   $('cvResetAll').onclick = () => { const seed = presetSeedCurves(PRESETS[st.preset]); for (const k in st.curves) st.curves[k] = seed[k].map(p => p.slice()); G.sel = -1; curvesChanged(); };
   $('cvPreset').onchange = e => { const P = CPRE[e.target.value]; if (!P) return; for (const k in st.curves) st.curves[k] = (P[k] || LINEAR()).map(p => p.slice()); G.sel = -1; curvesChanged(false); };
 

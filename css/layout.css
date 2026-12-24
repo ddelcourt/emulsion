@@ -61,8 +61,10 @@
 .busy{position:absolute;left:0;bottom:0;height:3px;background:var(--acc);width:0;transition:width .15s}
 .side{background:var(--panel);display:flex;flex-direction:column;min-height:0;overflow:hidden}
 .scroller{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
-.stage-note{position:absolute;top:0;left:0;right:0;padding:6px 24px;font-size:12px;color:rgba(255,255,255,.8);z-index:3;pointer-events:none;background:rgba(0,0,0,.35)}
+.note.stage-note{position:absolute;left:0;right:0;bottom:104px;margin:0 auto;width:fit-content;max-width:calc(100% - 32px);box-sizing:border-box;padding:8px 14px;font-size:13px;text-align:center;color:#fff;background:#333;border-radius:4px;z-index:70;pointer-events:none;opacity:1;transition:opacity .4s ease}
+.note.stage-note.out{opacity:0}
 .stage-note:empty{display:none}
+.btn-save-m{display:none}
 .blk{padding:20px 24px;border-bottom:1px solid var(--line)}
 .blk h2{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700;margin-bottom:14px;gap:12px}
 .scroller .blk{padding-top:0;padding-bottom:0}

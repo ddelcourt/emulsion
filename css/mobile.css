@@ -6,6 +6,8 @@
   .top p{display:none}
   .app{display:block;position:relative}
   .stage{position:absolute;inset:0;border:0}
+  #view{transition:transform .5s ease}
+  #view.vtop{transform:translateY(var(--vy,0))}
   .btn-fullscreen,.has .btn-fullscreen{display:none}
   /* file / preset info and the three effect sliders sit under the top bar */
   .stage-bottom{top:0;bottom:auto;display:flex;flex-direction:column-reverse;background:linear-gradient(to top,transparent,rgba(0,0,0,.62) 60%)}
@@ -17,7 +19,13 @@
   .stage-int .srow{grid-template-columns:minmax(0,1fr) 24px;gap:6px}
   .stage-int .srow output{font-size:11px}
   .si-sl{min-width:0}
-  .stage-note{top:auto;bottom:calc(var(--tabs-h) + 8px);z-index:30;text-align:center}
+  .note.stage-note{bottom:calc(var(--tabs-h) + 12px)}
+  /* Save: 4th cell of the bottom button row */
+  .btn-save-m{display:block;position:relative;box-sizing:border-box;flex:1 1 0;min-width:0;margin:-1px 0 0;padding:1px 6px;font:inherit;font-size:12px;font-weight:600;line-height:1.2;color:var(--mute);background:none;border:0;border-top:2px solid transparent;cursor:pointer}
+  .btn-save-m::before{content:"";position:absolute;inset:8px 8px;border:1px solid currentColor;border-radius:4px;pointer-events:none}
+  .btn-save-m:disabled,.app:not(:has(.well.has)) .btn-save-m{display:none}
+  .btn-save-m:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+  .msheet .msheet-save{display:none}
   /* edit panels: overlay on the stage, tabs pinned at the bottom */
   .app:not(:has(.well.has)) .side{display:none}
   body:has(.well:not(.has)) .top-act{display:none}
@@ -26,14 +34,14 @@
   .side .blk{display:none;padding:0;border:0;pointer-events:auto}
   .side .body{display:block!important}
   .side[data-tab=presets] .blk-presets,.side[data-tab=adjust] .blk-adjust{display:flex;flex-direction:column;position:absolute;left:0;right:0;bottom:var(--tabs-h);background:var(--panel);border-top:1px solid var(--line);animation:sheetUp .22s ease-out}
-  .side[data-tab=curves] .blk-curves{display:flex;flex-direction:column;position:absolute;inset:0 0 var(--tabs-h) 0;padding-top:118px;align-items:center;justify-content:center;pointer-events:none}
+  .side[data-tab=curves] .blk-curves{display:flex;flex-direction:column;position:absolute;inset:0 0 var(--tabs-h) 0;padding-top:118px;align-items:center;justify-content:flex-end;pointer-events:none}
   .upd{top:auto;bottom:calc(var(--tabs-h) + 10px)}
   @keyframes sheetUp{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
   .side .blk h2 .tog,.side .blk h2 small{display:none}
   .blk-presets h2{display:none}
   .scroller .blk>.body{padding-bottom:0}
   .tabbar{display:flex;position:absolute;left:0;right:0;bottom:0;height:var(--tabs-h);padding-bottom:env(safe-area-inset-bottom);background:var(--panel);border-top:1px solid var(--line);pointer-events:auto;z-index:2}
-  .tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:none;border:0;border-top:2px solid transparent;margin-top:-1px;color:var(--mute);font-size:11px;font-weight:600;cursor:pointer}
+  .tab{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:none;border:0;border-top:2px solid transparent;margin-top:-1px;color:var(--mute);font-size:11px;font-weight:600;cursor:pointer}
   .tab-ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
   .tab[aria-selected=true]{color:var(--ink);border-top-color:var(--acc)}
   /* presets: one scrollable row */
@@ -57,19 +65,24 @@
   /* curves: square editor straight on the photo */
   .blk-curves{--cvw:min(84vw,40dvh)}
   .blk-curves .body{display:contents!important}
-  .blk-curves #cv,.blk-curves .cv-top,.blk-curves .cv-read,.blk-curves h2{width:var(--cvw);pointer-events:auto}
+  .blk-curves #cv,.blk-curves .cv-read{width:var(--cvw);pointer-events:auto}
+  .blk-curves .cv-top{width:calc(100% - 16px);pointer-events:auto}
   .blk-curves #cv{order:1}
   .blk-curves .cv-read{order:2}
   .blk-curves .cv-top{order:3}
   .cv-top .btn.active{background:rgba(255,255,255,.28)!important}
-  .blk-curves h2{order:4;justify-content:center;margin:8px 0 0;min-height:0}
-  .blk-curves h2 button{color:#fff;background:rgba(0,0,0,.45);padding:5px 10px;text-decoration:none}
-  .cv-top{margin:0;padding:6px;background:rgba(0,0,0,.45)}
+  .blk-curves h2{display:none}
+  .cv-reset-m{display:inline-flex;flex:none;align-items:center}
+  .cv-top{margin:0;padding:6px;background:rgba(0,0,0,.45);box-sizing:border-box}
   .cv-top{flex-wrap:nowrap;gap:6px}
   .cv-top .btn{padding:4px 6px;min-height:32px;font-size:12px}
   .cv-top .btn{color:#fff!important;border-color:rgba(255,255,255,.4)!important}
   .cv-sel{min-width:0;height:32px!important;min-height:32px;font-size:12px!important;color:#fff!important;border-color:rgba(255,255,255,.4)!important}
   .cv-read{color:#fff;margin:6px 0;min-height:18px}
   #cv{background:none}
+  #cv .gr,#cv .base,#cv .frame{stroke:#fff}
+  #cv .frame{display:block;fill:none;stroke-width:1;vector-effect:non-scaling-stroke}
+  #cv .pt,#cv .pt.on{fill:transparent;stroke:#fff}
+  #cv .pt.on{fill:rgba(255,255,255,.35);stroke-width:2}
   #cv .hist{fill:#fff;opacity:.3}
 }

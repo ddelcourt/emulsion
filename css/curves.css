@@ -8,3 +8,5 @@
 #cv .pt{fill:var(--well);stroke-width:1.5;vector-effect:non-scaling-stroke;cursor:grab}
 #cv .pt.on{fill:currentColor}
 #cv .pt.gone{opacity:.2}
+#cv .frame{display:none}
+.cv-reset-m{display:none}

@@ -2,7 +2,7 @@ import { G, st, t } from './state.js';
 import { upload } from './webgl.js';
 import { findExif, isHeif, exifSummary, metaUI } from './exif.js';
 import { render, renderThumbs } from './renderer.js';
-import { caption } from './ui.js';
+import { caption, syncSlider } from './ui.js';
 
 const $ = id => document.getElementById(id);
 const note = s => { document.getElementById('note').textContent = s; };
@@ -53,10 +53,11 @@ export async function load(f) {
   const view = $('view'); view.width = G.prevW; view.height = G.prevH;
   $('well').classList.add('has');
   $('dims').textContent = `${G.W} × ${G.H}`;
-  G.exportName = null; G.savedAmt = null;
+  G.exportName = null;
+  if (G.savedAmt !== null) { st.amt = G.savedAmt; G.savedAmt = null; const am = $('amt'); if (am) { am.value = st.amt; syncSlider(am); } }
   const ob = document.getElementById('btnOriginal');
   if (ob) { ob.classList.remove('active'); ob.setAttribute('aria-pressed','false'); }
-  ['save', 'saveNav'].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = false; });
+  ['save', 'saveNav', 'saveM'].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = false; });
   document.querySelectorAll('.pre').forEach(b => b.disabled = false);
   renderThumbs(); render(); caption(); note('');
   if (window.gsap) {
