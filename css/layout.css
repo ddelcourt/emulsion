@@ -76,12 +76,17 @@
 .msheet .msheet-save{width:100%;min-height:48px;font-size:15px!important;margin:8px 0 4px}
 .credit{padding:14px 24px 20px;font-size:12px;color:var(--mute)}
 .credit a{color:var(--mute);text-decoration:underline;text-underline-offset:2px}
-@media (max-width:900px){
-  .top{padding:14px 16px 12px}.top p{display:none}
-  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,42%) minmax(0,1fr)}
-  .stage{border-right:0;border-bottom:1px solid var(--line)}
-  .stage-int{padding-left:16px;padding-right:16px}
-  .cap-row{padding:4px 16px 10px}.cap{font-size:12px;gap:2px 12px}
-  .grid{grid-template-columns:repeat(auto-fill,minmax(72px,1fr))}
-  .blk{padding:18px 16px}
-}
+/* ---- desktop: mobile-only chrome stays hidden ---- */
+.tabbar,.adj-icons{display:none}
+.top-act .btn-original{background:transparent;border:1px solid var(--line);color:var(--ink);min-height:36px;padding:4px 12px;font-size:13px}
+.top-act .btn-original:hover{border-color:var(--ink)}
+.top-act .btn-original.active,.top-act .btn-original[aria-pressed=true]{background:var(--sel);border-color:var(--sel);color:var(--ink)}
+.top-act{display:flex;gap:8px;align-items:center}
+.top-act:empty{display:none}
+
+/* ---- update banner ---- */
+.upd{position:fixed;left:0;right:0;top:84px;margin:0 auto;width:fit-content;z-index:60;display:flex;align-items:center;gap:12px;max-width:min(560px,calc(100vw - 24px));padding:10px 12px 10px 16px;background:var(--panel);color:var(--ink);border:1px solid var(--line);box-shadow:0 6px 24px rgba(0,0,0,.35);font-size:13px}
+.upd[hidden]{display:none}
+.upd span{flex:1;line-height:1.35}
+.upd button{flex:none;min-height:36px;padding:4px 12px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--ink)}
+.upd .upd-go{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:700}

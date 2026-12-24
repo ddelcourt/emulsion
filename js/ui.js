@@ -38,7 +38,7 @@ export function setPreset(i) {
   for (const k in st.curves) st.curves[k] = seed[k].map(p => p.slice());
   G.sel = -1; G.ch = bestChannel(seed);
   $('cvPreset').value = isAllLinear() ? 'linear' : 'preset';
-  caption(); presetTransition(); buildLUT(); drawCurves(); render();
+  caption(); presetTransition(); buildLUT(); drawCurves(); render(); centerPreset();
 }
 
 function presetTransition() {
@@ -73,6 +73,43 @@ export function caption() {
   $('cap').innerHTML = '';
   const add = (t, b) => { const e = document.createElement(b ? 'strong' : 'span'); e.textContent = t; $('cap').append(e); return e; };
   add(G.fileName, 1); add(`${G.W} × ${G.H} px`); add(st.preset ? t('at', {name:P.name, n:st.amt}) : P.name);
+}
+
+
+/* ---- mobile UI: bottom tabs, adjustment icon row, header actions ---- */
+const mqMobile = matchMedia('(max-width:900px)');
+const ADJ_ICONS = {
+  exp:  '<rect x="4" y="4" width="16" height="16"/><path d="M8 9.5h5M10.5 7v5M12 16h5"/>',
+  con:  '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',
+  sat:  '<path d="M12 3.5S5.5 10.5 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10.5 12 3.5 12 3.5z"/>',
+  warm: '<path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z"/>',
+  tint: '<path d="M15 4l5 5-3 3-5-5zM12.5 7.5L5 15v4h4l7.5-7.5"/>',
+  fade: '<rect x="4" y="4" width="16" height="16"/><path d="M4 8h16" opacity=".85"/><path d="M4 12h16" opacity=".5"/><path d="M4 16h16" opacity=".25"/>',
+};
+let adjOn = null;
+function adjMarks() {
+  document.querySelectorAll('#adjIcons .ai').forEach(b => { const k = b.dataset.k; b.setAttribute('aria-pressed', k === adjOn); b.classList.toggle('mod', st.adj[k] !== 0); });
+  ADJ.forEach(([k]) => { $('a_'+k)?.closest('.srow')?.classList.toggle('on', k === adjOn); });
+}
+export function buildAdjIcons() {
+  const box = $('adjIcons'); if (!box) return;
+  box.innerHTML = ADJ.map(([k]) => `<button class="ai" type="button" data-k="${k}" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true">${ADJ_ICONS[k]}</svg><span>${t('adj_'+k)}</span></button>`).join('');
+  adjMarks();
+}
+function centerPreset() {
+  const g = $('grid'), b = g.querySelector('[aria-pressed=true]');
+  if (b && g.scrollWidth > g.clientWidth) g.scrollLeft = b.offsetLeft - (g.clientWidth-b.offsetWidth)/2;
+}
+function setTab(name) {
+  const side = document.querySelector('.side'); side.dataset.tab = name;
+  document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name));
+  if (name === 'presets') centerPreset();
+  if (name === 'curves') drawCurves();
+}
+function placeActions() {
+  const act = document.querySelector('.cap-act'); if (!act) return;
+  const host = mqMobile.matches ? $('topAct') : document.querySelector('.cap-row');
+  if (act.parentNode !== host) host.append(act);
 }
 
 const DOCS = new Map(); let docSeq = 0;
@@ -140,7 +177,7 @@ export function applyLang() {
   $('save').textContent = t(G.shareFile ? 'share_btn' : 'download');
   ['saveNav'].forEach(id => { const b = document.getElementById(id); if (b) b.textContent = $('save').textContent; });
   if (G.exifRaw) G.exifInfo = exifSummary(G.exifRaw);
-  caption(); metaUI(); drawCurves();
+  buildAdjIcons(); caption(); metaUI(); drawCurves();
   if ($('dlgHelp').open) renderDoc('help'); if ($('dlgAbout').open) renderDoc('about');
 }
 
@@ -182,6 +219,13 @@ export function initUI() {
   $('exportName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); confirmSave(); } });
   $('exportLut').onclick = exportLUT;
   $('btnReplace').onclick = () => $('file').click();
+
+  /* Mobile: tabs, adjustment icons, header actions */
+  buildAdjIcons();
+  document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => setTab(document.querySelector('.side').dataset.tab === b.dataset.tab ? '' : b.dataset.tab)));
+  $('adjIcons').addEventListener('click', e => { const b = e.target.closest('.ai'); if (!b) return; adjOn = adjOn === b.dataset.k ? null : b.dataset.k; adjMarks(); });
+  placeActions(); mqMobile.addEventListener('change', placeActions);
+  setTab('presets');
 
   /* Original toggle */
   $('btnOriginal').onclick = () => {
@@ -271,7 +315,7 @@ export function initUI() {
   /* Sliders */
   document.querySelector('.side').addEventListener('input', e => {
     const el = e.target; if (el.type !== 'range') return; syncSlider(el);
-    st.adj[el.id.slice(2)] = +el.value; caption(); render();
+    st.adj[el.id.slice(2)] = +el.value; adjMarks(); caption(); render();
   });
   document.querySelector('.side').addEventListener('dblclick', e => {
     const l = e.target.closest('.srow label'); if (!l) return; const el = $(l.htmlFor); el.value = 0; el.dispatchEvent(new Event('input', {bubbles:true}));
@@ -287,7 +331,7 @@ export function initUI() {
     const g = e.target.closest('.si-grp'); const el = g && g.querySelector('input[type=range]'); if (!el) return;
     el.value = el.id === 'amt' ? 100 : 0; el.dispatchEvent(new Event('input', {bubbles:true}));
   });
-  $('resetAdj').onclick = () => { ADJ.forEach(([k]) => { st.adj[k] = 0; const el = $('a_'+k); el.value = 0; syncSlider(el); }); render(); };
+  $('resetAdj').onclick = () => { ADJ.forEach(([k]) => { st.adj[k] = 0; const el = $('a_'+k); el.value = 0; syncSlider(el); }); adjMarks(); render(); };
 
   /* Dialog open/close */
   document.addEventListener('click', e => {

@@ -53,8 +53,8 @@ The Help page lists install steps for iPhone/iPad, Android, Chrome/Edge on a com
 
 1. Upload the whole folder over SFTP, for example to `https://your-domain/emulsion/`. Keep the folder structure as it is. The app works from any sub-folder because every path is relative.
 2. **HTTPS is required.** Browsers only install PWAs and run service workers on secure origins.
-3. Keep `.htaccess` (dotfiles are hidden in some SFTP clients). If `AllowOverride` is off on the server, copy its rules into the virtual host instead. The one that matters most is the `application/manifest+json` type for `.webmanifest`.
-4. **On every update, bump `VERSION` in `sw.js`**, for example `emulsion-2026-12-20-2`. Returning users get the new version in the background, and it loads the next time they open the app. If you add a file, also add it to `ASSETS` in `sw.js`.
+3. Keep `.htaccess` (dotfiles are hidden in some SFTP clients). It serves `sw.js`, `index.html` and the manifest with `Cache-Control: no-cache`, which update detection relies on. If `AllowOverride` is off on the server, copy its rules into the virtual host instead. The one that matters most is the `application/manifest+json` type for `.webmanifest`.
+4. **On every update, bump `VERSION` in `sw.js`**, for example `emulsion-2026-12-20-2`. Returning users get the new version in the background, and the app shows a banner with a Reload button (the app checks for a new version every hour while it runs, when it returns to the foreground and when the connection comes back, and stays silent when offline). If you add a file, also add it to `ASSETS` in `sw.js`.
 
 ## Install
 

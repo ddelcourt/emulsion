@@ -1,7 +1,7 @@
 /* Émulsion service worker: caches the whole app so it opens and works offline.
-   Bump VERSION on every deploy; the new version installs in the background
-   and takes over the next time the app is opened. */
-const VERSION = 'emulsion-2026-12-24-4';
+   Bump VERSION on every deploy. The new version installs in the background and
+   activates at once; the open page offers a Reload button (see js/app.js). */
+const VERSION = 'emulsion-2026-12-24-13';
 const ASSETS = [
   './',
   'index.html',
@@ -11,6 +11,7 @@ const ASSETS = [
   'css/controls.css',
   'css/curves.css',
   'css/dialogs.css',
+  'css/mobile.css',
   'js/app.js',
   'js/curves.js',
   'js/decode.js',
@@ -42,7 +43,8 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  /* cache:'reload' skips the browser's HTTP cache, so a new version never precaches stale copies of its own files */
+  e.waitUntil(caches.open(VERSION).then(c => Promise.all(ASSETS.map(u => c.add(new Request(u, {cache:'reload'}))))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {

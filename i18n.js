@@ -38,7 +38,7 @@ en: {
   n_saved: 'Saved {info}', n_cancel: 'Download cancelled.', n_dl_fail: 'The download could not be saved here ({code}).',
   n_ready: 'Ready: {info}. Tap again to save it to Photos or share it.',
   n_exported: 'Exported {info}', n_shared: 'Shared {f}', n_downloaded: 'Downloaded {f}', n_failed: 'Export failed: {e}',
-  n_update: 'A new version is ready. It loads the next time you open Émulsion.',
+  upd_msg: 'A new version of Émulsion is available.', upd_msg_photo: 'A new version is available. Reloading closes your current photo, so save it first.', upd_reload: 'Reload', upd_later: 'Later',
   help_title: 'Install Émulsion',
   installed: 'Émulsion is installed on this device.',
   install_now: 'Install now', this_device: 'This device',
@@ -46,7 +46,7 @@ en: {
   about_title: 'About Émulsion',
   save_title: 'Save Image', filename_label: 'Filename', save_confirm: 'Save',
   fullscreen: 'Fullscreen', fullscreen_exit: 'Exit fullscreen',
-  original: 'Original', export_lut: 'Export LUT (.cube)',
+  original: 'Original', export_lut: 'Export LUT (.cube)', panels: 'Edit panels',
 },
 fr: {
   subtitle: 'Outil d’étalonnage couleur pour photos',
@@ -82,7 +82,7 @@ fr: {
   n_saved: 'Enregistré\u202F: {info}', n_cancel: 'Téléchargement annulé.', n_dl_fail: 'Le téléchargement n’a pas pu être enregistré ici ({code}).',
   n_ready: 'Prêt\u202F: {info}. Touchez à nouveau pour l’enregistrer dans Photos ou le partager.',
   n_exported: 'Exporté\u202F: {info}', n_shared: 'Partagé\u202F: {f}', n_downloaded: 'Téléchargé\u202F: {f}', n_failed: 'Échec de l’export\u202F: {e}',
-  n_update: 'Une nouvelle version est prête. Elle se chargera à la prochaine ouverture d’Émulsion.',
+  upd_msg: 'Une nouvelle version d’Émulsion est disponible.', upd_msg_photo: 'Une nouvelle version est disponible. Recharger ferme votre photo actuelle : enregistrez-la d’abord.', upd_reload: 'Recharger', upd_later: 'Plus tard',
   help_title: 'Installer Émulsion',
   installed: 'Émulsion est installée sur cet appareil.',
   install_now: 'Installer maintenant', this_device: 'Cet appareil',
@@ -90,6 +90,6 @@ fr: {
   about_title: 'À propos d’Émulsion',
   save_title: 'Enregistrer l’image', filename_label: 'Nom du fichier', save_confirm: 'Enregistrer',
   fullscreen: 'Plein écran', fullscreen_exit: 'Quitter le plein écran',
-  original: 'Original', export_lut: 'Exporter le LUT (.cube)',
+  original: 'Original', export_lut: 'Exporter le LUT (.cube)', panels: 'Panneaux de retouche',
 }
 };

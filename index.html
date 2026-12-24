@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="css/controls.css">
 <link rel="stylesheet" href="css/curves.css">
 <link rel="stylesheet" href="css/dialogs.css">
+<link rel="stylesheet" href="css/mobile.css">
 <script>try{const m=localStorage.getItem('emulsion.mode');if(m==='day'||m==='night')document.documentElement.dataset.mode=m}catch(e){}</script>
 </head>
 <body>
@@ -45,6 +46,7 @@
       <button class="btn btn-secondary ico" id="btnAppFullscreen" type="button" data-i18n-aria="fullscreen" aria-label="Fullscreen" title="Fullscreen"><span class="material-symbols-outlined" aria-hidden="true">fullscreen</span></button>
     </div>
   </nav>
+  <div class="top-act" id="topAct"></div>
   <button class="btn btn-secondary ico burger" type="button" data-open="dlgMenu" data-i18n-aria="open_menu"><span class="material-symbols-outlined" aria-hidden="true">menu</span></button>
 </header>
 
@@ -90,19 +92,20 @@
 
   <aside class="side">
     <div class="scroller">
-    <div class="blk">
+    <div class="blk blk-presets">
       <h2><button class="tog" type="button" aria-expanded="true" aria-controls="sec-presets"><span class="material-symbols-outlined" aria-hidden="true">expand_more</span><span data-i18n="presets">Presets</span></button> <small id="pName">Original</small></h2>
       <div class="body" id="sec-presets">
       <div class="grid" id="grid" role="group" aria-label="Presets"></div>
       </div>
     </div>
-    <div class="blk">
+    <div class="blk blk-adjust">
       <h2><button class="tog" type="button" aria-expanded="false" aria-controls="sec-adjust"><span class="material-symbols-outlined" aria-hidden="true">expand_more</span><span data-i18n="adjustments">Adjustments</span></button> <button type="button" id="resetAdj" data-i18n="reset">Reset</button></h2>
       <div class="body" id="sec-adjust" hidden>
       <div class="adj" id="adj"></div>
+      <div class="adj-icons" id="adjIcons" role="group" data-i18n-aria="adjustments"></div>
       </div>
     </div>
-    <div class="blk">
+    <div class="blk blk-curves">
       <h2><button class="tog" type="button" aria-expanded="false" aria-controls="sec-curves"><span class="material-symbols-outlined" aria-hidden="true">expand_more</span><span data-i18n="curves">Curves</span></button> <div class="cv-resets"><button type="button" id="cvReset" data-i18n="reset_channel">Reset channel</button><button type="button" id="cvResetAll" data-i18n="reset_all">Reset all</button></div></h2>
       <div class="body" id="sec-curves" hidden>
       <div class="cv-top">
@@ -128,7 +131,11 @@
       </div>
     </div>
     </div>
-
+    <nav class="tabbar" id="tabbar" role="tablist" data-i18n-aria="panels">
+      <button class="tab" type="button" role="tab" id="tab-presets" data-tab="presets" aria-selected="false" aria-controls="sec-presets"><svg class="tab-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/></svg><span data-i18n="presets">x</span></button>
+      <button class="tab" type="button" role="tab" id="tab-adjust" data-tab="adjust" aria-selected="false" aria-controls="sec-adjust"><svg class="tab-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M4 12h9M17 12h3"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/><circle cx="15" cy="12" r="2"/></svg><span data-i18n="adjustments">x</span></button>
+      <button class="tab" type="button" role="tab" id="tab-curves" data-tab="curves" aria-selected="false" aria-controls="sec-curves"><svg class="tab-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20C11 20 9 4 20 4"/><circle cx="4" cy="20" r="1.6"/><circle cx="20" cy="4" r="1.6"/></svg><span data-i18n="curves">x</span></button>
+    </nav>
   </aside>
 </main>
 
@@ -187,6 +194,12 @@
     <button class="btn btn-secondary" id="exportLut" type="button" data-i18n="export_lut">Export LUT (.cube)</button>
   </div>
 </dialog>
+
+<div class="upd" id="upd" role="status" hidden>
+  <span id="updMsg" data-i18n="upd_msg">A new version of Émulsion is available.</span>
+  <button class="upd-go" id="updReload" type="button" data-i18n="upd_reload">Reload</button>
+  <button class="upd-x" id="updLater" type="button" data-i18n="upd_later">Later</button>
+</div>
 
 <script src="i18n.js"></script>
 <script src="vendor/marked-18.4.0.umd.js"></script>

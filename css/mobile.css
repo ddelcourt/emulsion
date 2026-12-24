@@ -1,0 +1,75 @@
+/* Mobile layout (loaded last so it overrides the desktop rules in the other stylesheets). */
+/* ---- mobile: full-bleed stage, bottom tabs, sheets ---- */
+@media (max-width:900px){
+  :root{--tabs-h:calc(58px + env(safe-area-inset-bottom))}
+  .top{grid-template-columns:minmax(0,1fr) auto auto;padding:max(10px,env(safe-area-inset-top)) 12px 10px max(16px,env(safe-area-inset-left));gap:10px}
+  .top p{display:none}
+  .app{display:block;position:relative}
+  .stage{position:absolute;inset:0;border:0}
+  .btn-fullscreen,.has .btn-fullscreen{display:none}
+  /* file / preset info and the three effect sliders sit under the top bar */
+  .stage-bottom{top:0;bottom:auto;display:flex;flex-direction:column-reverse;background:linear-gradient(to top,transparent,rgba(0,0,0,.62) 60%)}
+  .cap-row{padding:6px 16px 0}
+  .cap{font-size:12px;gap:2px 12px}
+  .stage-int{flex-wrap:nowrap;gap:20px;padding:4px 16px 14px;justify-content:stretch}
+  .si-grp,.si-main{flex:1 1 0;flex-direction:column;align-items:stretch;gap:0}
+  .si-lbl{font-size:11px}
+  .stage-int .srow{grid-template-columns:minmax(0,1fr) 24px;gap:6px}
+  .stage-int .srow output{font-size:11px}
+  .si-sl{min-width:0}
+  .stage-note{top:auto;bottom:calc(var(--tabs-h) + 8px);z-index:30;text-align:center}
+  /* edit panels: overlay on the stage, tabs pinned at the bottom */
+  .app:not(:has(.well.has)) .side{display:none}
+  body:has(.well:not(.has)) .top-act{display:none}
+  .side{position:absolute;inset:0;z-index:10;background:none;display:block;overflow:visible;pointer-events:none}
+  .scroller{position:static;overflow:visible}
+  .side .blk{display:none;padding:0;border:0;pointer-events:auto}
+  .side .body{display:block!important}
+  .side[data-tab=presets] .blk-presets,.side[data-tab=adjust] .blk-adjust{display:flex;flex-direction:column;position:absolute;left:0;right:0;bottom:var(--tabs-h);background:var(--panel);border-top:1px solid var(--line);animation:sheetUp .22s ease-out}
+  .side[data-tab=curves] .blk-curves{display:flex;flex-direction:column;position:absolute;inset:0 0 var(--tabs-h) 0;padding-top:118px;align-items:center;justify-content:center;pointer-events:none}
+  .upd{top:auto;bottom:calc(var(--tabs-h) + 10px)}
+  @keyframes sheetUp{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+  .side .blk h2 .tog,.side .blk h2 small{display:none}
+  .blk-presets h2{display:none}
+  .scroller .blk>.body{padding-bottom:0}
+  .tabbar{display:flex;position:absolute;left:0;right:0;bottom:0;height:var(--tabs-h);padding-bottom:env(safe-area-inset-bottom);background:var(--panel);border-top:1px solid var(--line);pointer-events:auto;z-index:2}
+  .tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:none;border:0;border-top:2px solid transparent;margin-top:-1px;color:var(--mute);font-size:11px;font-weight:600;cursor:pointer}
+  .tab-ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .tab[aria-selected=true]{color:var(--ink);border-top-color:var(--acc)}
+  /* presets: one scrollable row */
+  .grid{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;position:relative;padding:14px 16px;margin:0;scrollbar-width:none}
+  .grid::-webkit-scrollbar{display:none}
+  .pre{flex:none;width:84px;scroll-snap-align:center}
+  /* adjustments: slider above a row of icons */
+  .side[data-tab=adjust] .blk-adjust{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+  .blk-adjust .body{display:contents!important}
+  .blk-adjust #adj{grid-column:1/-1}
+  .adj{gap:0}
+  #adj .srow{display:none}
+  #adj .srow.on{display:grid;padding:16px 16px 2px}
+  .adj-icons{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:6px 8px 4px}
+  .ai{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:8px 0;color:var(--mute);font-size:10px;font-weight:600;cursor:pointer;line-height:1.1;text-align:center}
+  .ai svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .ai[aria-pressed=true]{color:var(--acc)}
+  .ai.mod::after{content:"";position:absolute;top:6px;left:calc(50% + 10px);width:6px;height:6px;background:var(--acc);border-radius:50%!important}
+  .blk-adjust h2{grid-column:2;grid-row:2;justify-content:flex-end;min-height:0;margin:0;padding:0 14px 0 4px}
+  .blk-adjust .adj-icons{grid-column:1;grid-row:2}
+  /* curves: square editor straight on the photo */
+  .blk-curves{--cvw:min(84vw,40dvh)}
+  .blk-curves .body{display:contents!important}
+  .blk-curves #cv,.blk-curves .cv-top,.blk-curves .cv-read,.blk-curves h2{width:var(--cvw);pointer-events:auto}
+  .blk-curves #cv{order:1}
+  .blk-curves .cv-read{order:2}
+  .blk-curves .cv-top{order:3}
+  .cv-top .btn.active{background:rgba(255,255,255,.28)!important}
+  .blk-curves h2{order:4;justify-content:center;margin:8px 0 0;min-height:0}
+  .blk-curves h2 button{color:#fff;background:rgba(0,0,0,.45);padding:5px 10px;text-decoration:none}
+  .cv-top{margin:0;padding:6px;background:rgba(0,0,0,.45)}
+  .cv-top{flex-wrap:nowrap;gap:6px}
+  .cv-top .btn{padding:4px 6px;min-height:32px;font-size:12px}
+  .cv-top .btn{color:#fff!important;border-color:rgba(255,255,255,.4)!important}
+  .cv-sel{min-width:0;height:32px!important;min-height:32px;font-size:12px!important;color:#fff!important;border-color:rgba(255,255,255,.4)!important}
+  .cv-read{color:#fff;margin:6px 0;min-height:18px}
+  #cv{background:none}
+  #cv .hist{fill:#fff;opacity:.3}
+}

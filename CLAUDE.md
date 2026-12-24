@@ -7,7 +7,7 @@
 HTML, CSS, and JS are fully separated into their own files:
 
 - `index.html` — 153-line structural shell only; no inline styles, no inline scripts (one intentional FOUC-prevention one-liner excepted)
-- `css/` — five stylesheets loaded in order: `base.css`, `layout.css`, `controls.css`, `curves.css`, `dialogs.css`
+- `css/` — six stylesheets loaded in order: `base.css`, `layout.css`, `controls.css`, `curves.css`, `dialogs.css`, `mobile.css` (≤900px layout: full-bleed stage, bottom tabs, sheets; must load last so it overrides the others)
 - `js/` — ten ES6 modules with a clear dependency graph (see below)
 - `i18n.js` — English and French interface strings (non-module global, loaded before the ES6 entry point)
 - `vendor/` — vendored libraries and fonts; do not modify without a specific reason; preserve their license files

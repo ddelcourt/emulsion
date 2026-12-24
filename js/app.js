@@ -21,14 +21,29 @@ if (!initialized) {
   applyLang();
 }
 
+/* Updates: the new service worker activates by itself (skipWaiting + claim), but this page keeps
+   running the old code until it reloads, so offer a Reload button instead of a silent note. */
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-  navigator.serviceWorker.register('sw.js').then(reg => {
-    reg.addEventListener('updatefound', () => {
-      const w = reg.installing;
-      w?.addEventListener('statechange', () => {
-        if (w.state === 'installed' && navigator.serviceWorker.controller) note(t('n_update'));
-      });
-    });
+  const hadController = !!navigator.serviceWorker.controller;  /* false on the very first install */
+  const bar = document.getElementById('upd');
+  const showUpdate = () => {
+    const k = G.img ? 'upd_msg_photo' : 'upd_msg', m = document.getElementById('updMsg');
+    m.dataset.i18n = k; m.textContent = t(k); bar.hidden = false;
+  };
+  document.getElementById('updReload').onclick = () => location.reload();
+  document.getElementById('updLater').onclick = () => { bar.hidden = true; };
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) showUpdate(); });
+  navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).then(reg => {
+    /* Look for a new version every hour while the app is running, when it comes back to the foreground
+       (installed apps are suspended, not relaunched) and when the connection returns. Offline or failed
+       checks are silent: reg.update() re-fetches sw.js, and a changed VERSION installs the new worker,
+       which raises the banner above. */
+    const HOUR = 60*60*1000, RESUME_GAP = 10*60*1000;
+    let last = Date.now();
+    const check = () => { if (navigator.onLine === false) return; last = Date.now(); reg.update().catch(() => {}); };
+    setInterval(check, HOUR);
+    window.addEventListener('online', check);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now()-last > RESUME_GAP) check(); });
   }).catch(() => {});
 }
 

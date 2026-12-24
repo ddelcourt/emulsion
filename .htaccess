@@ -6,13 +6,15 @@ AddType font/woff2 .woff2
 AddType image/svg+xml .svg
 
 <IfModule mod_headers.c>
-  # Always revalidate the entry files, so new deploys are picked up
-  <FilesMatch "^(sw\.js|index\.html|manifest\.webmanifest)$">
-    Header set Cache-Control "no-cache"
-  </FilesMatch>
   # Static assets can be cached; the service worker versions them anyway
   <FilesMatch "\.(css|js|woff2|png|svg)$">
     Header set Cache-Control "public, max-age=604800"
+  </FilesMatch>
+  # Entry files must always be revalidated so new deploys are picked up.
+  # Keep this block AFTER the one above: sw.js also ends in ".js", and the last matching
+  # "Header set" wins. With a long max-age on sw.js, installed apps would never see an update.
+  <FilesMatch "^(sw\.js|index\.html|manifest\.webmanifest)$">
+    Header set Cache-Control "no-cache"
   </FilesMatch>
 </IfModule>
 
