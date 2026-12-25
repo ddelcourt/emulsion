@@ -13,10 +13,12 @@
   .stage-bottom{top:0;bottom:auto;display:flex;flex-direction:column-reverse;background:linear-gradient(to top,transparent,rgba(0,0,0,.62) 60%)}
   .cap-row{padding:6px 16px 0}
   .cap{font-size:12px;gap:2px 12px}
-  .stage-int{flex-wrap:nowrap;gap:20px;padding:4px 16px 14px;justify-content:stretch}
-  .si-grp,.si-main{flex:1 1 0;flex-direction:column;align-items:stretch;gap:0}
-  .si-lbl{font-size:11px}
-  .stage-int .srow{grid-template-columns:minmax(0,1fr) 24px;gap:6px}
+  /* one full-width slider per row, so each has enough travel for a thumb */
+  .stage-int{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:0;padding:4px 16px 8px}
+  .si-grp,.si-main{flex:none;gap:10px}
+  .si-lbl{font-size:11px;width:62px}
+  .stage-int .srow{grid-template-columns:minmax(0,1fr) 28px;gap:8px}
+  .stage-int .clay-range-input .form-control-range{height:36px}
   .stage-int .srow output{font-size:11px}
   .si-sl{min-width:0}
   .note.stage-note{bottom:calc(var(--tabs-h) + 12px)}
@@ -82,7 +84,7 @@
   #cv{background:none}
   #cv .gr,#cv .base,#cv .frame{stroke:#fff}
   #cv .frame{display:block;fill:none;stroke-width:1;vector-effect:non-scaling-stroke}
-  #cv .pt,#cv .pt.on{fill:transparent;stroke:#fff}
+  #cv .pt,#cv .pt.on{r:10px;fill:transparent;stroke:#fff}
   #cv .pt.on{fill:rgba(255,255,255,.35);stroke-width:2}
   #cv .hist{fill:#fff;opacity:.3}
 }

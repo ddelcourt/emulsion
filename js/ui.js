@@ -25,6 +25,30 @@ export function slider(id, key, min, max, val, extra = '') {
   <output for="${id}">${val}</output></div>`;
 }
 export function syncSlider(el) { const p = (el.value-el.min)/(el.max-el.min)*100; const r = el.closest('.srow'); r.querySelector('.clay-range-progress').style.width = thumbW(p); r.querySelector('output').textContent = el.value; }
+/* Touch: the native range only reacts to its (invisible) thumb on some phones, so CSS takes the input out of hit-testing there
+   and the whole slider box is the drag zone. Mouse events still target the input itself and are left to the browser. */
+function touchSliders() {
+  let drag = null;
+  const set = x => {
+    const el = drag.input, r = drag.box.getBoundingClientRect(), p = clamp01((x - r.left - 12) / (r.width - 24));
+    const v = String(Math.round(+el.min + p * (el.max - el.min)));
+    if (v !== el.value) { el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); }
+  };
+  document.addEventListener('pointerdown', e => {
+    const box = e.target.closest?.('.clay-range-input');
+    if (!box || e.target.tagName === 'INPUT' || !e.isPrimary || e.button) return;
+    drag = {box, input: box.querySelector('input'), id: e.pointerId, x: e.clientX, on: false};
+    box.setPointerCapture(e.pointerId);
+  });
+  document.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.on && Math.abs(e.clientX - drag.x) < 4) return;
+    drag.on = true; set(e.clientX);
+  });
+  /* a tap sets the value on release, so a vertical scroll that starts on a slider changes nothing */
+  document.addEventListener('pointerup', e => { if (!drag || e.pointerId !== drag.id) return; set(e.clientX); drag = null; });
+  document.addEventListener('pointercancel', e => { if (drag && e.pointerId === drag.id) drag = null; });
+}
 export const ADJ = [['exp',-100,100],['con',-100,100],['sat',-100,100],['warm',-100,100],['tint',-100,100],['fade',0,100]];
 /* effects (not colour grading): sliders live on the stage, next to Intensity */
 export const FX = [['grain',0,100],['vig',0,100]];
@@ -206,6 +230,7 @@ export function initUI() {
   FX.forEach(([k, a, b]) => { $(k === 'vig' ? 'vigRow' : 'grainRow').innerHTML = slider('a_'+k, 'adj_'+k, a, b, st.adj[k]); });
   $('adj').innerHTML = ADJ.map(([k, a, b]) => slider('a_'+k, 'adj_'+k, a, b, st.adj[k])).join('');
   buildGrid();
+  touchSliders();
   if (!G.img) document.querySelectorAll('.pre').forEach(b => b.disabled = true);
 
   $('cvPreset').value = 'linear'; buildLUT(); drawCurves();
@@ -296,8 +321,10 @@ export function initUI() {
 
   /* Curve editor pointer/keyboard events */
   $('cv').addEventListener('pointerdown', e => {
-    const [x, y] = cvPos(e), pts = st.curves[G.ch], r = $('cv').getBoundingClientRect(), tol = 12/r.width;
-    let i = pts.findIndex(p => Math.abs(p[0]-x) < tol && Math.abs(p[1]-y) < tol);
+    const [x, y] = cvPos(e), pts = st.curves[G.ch], r = $('cv').getBoundingClientRect(), tol = (e.pointerType === 'mouse' ? 12 : 22)/r.width;
+    /* nearest point within reach: with a finger-sized reach, two points can both qualify */
+    const dist = p => Math.max(Math.abs(p[0]-x), Math.abs(p[1]-y));
+    let i = pts.reduce((best, p, k) => dist(p) < (best < 0 ? tol : dist(pts[best])) ? k : best, -1);
     if (i < 0) {
       if (pts.length >= 16) return;
       const ny = clamp01(curveFn(pts)(x));

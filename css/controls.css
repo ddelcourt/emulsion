@@ -20,6 +20,12 @@
 .clay-range-input .form-control-range:focus-visible~.clay-range-progress .clay-range-thumb{background:var(--acc)!important;box-shadow:none!important}
 .acc .clay-range-progress,.acc .clay-range-thumb{background:var(--acc)!important}
 .adj{display:grid;gap:2px}
+/* touch: the slider box handles the gesture (touchSliders in ui.js) */
+@media (pointer:coarse),(max-width:900px){
+  .clay-range-input{touch-action:pan-y;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .clay-range-input .form-control-range{height:44px;pointer-events:none}
+  .clay-range-input .clay-range-thumb{width:22px!important;height:22px!important;margin-top:-11px!important;right:-11px}
+}
 .note{font-size:12px;color:var(--mute);margin:0;min-height:18px}
 .cv-top{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap}
 .cv-top .btn{padding:6px 10px}
