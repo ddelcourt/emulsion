@@ -2,9 +2,10 @@ import { G, st, t, pct, APP_VERSION } from './state.js';
 import { PRESETS } from './presets.js';
 import { buildLUT, drawCurves, curvesChanged, presetSeedCurves, bestChannel, isAllLinear, LINEAR, CPRE, histSoon, curveFn, clamp01 } from './curves.js';
 import { load } from './decode.js';
-import { exportImage, clearShare, exportLUT } from './export.js';
+import { exportImage, clearShare, exportLUT, shareNow, canShareFiles } from './export.js';
 import { render } from './renderer.js';
 import { exifSummary, metaUI, saveMeta } from './exif.js';
+import { initZoom } from './zoom.js';
 
 const $ = id => document.getElementById(id);
 export const note = s => { document.getElementById('note').textContent = s; };
@@ -148,6 +149,14 @@ function placeActions() {
   if (act.parentNode !== host) host.append(act);
 }
 
+/* Mobile: Grain and Vignette move from the stage into the Effects tab (same elements, so their values and labels follow) */
+function placeEffects() {
+  FX.forEach(([k]) => {
+    const row = $('a_'+k).closest('.srow'), host = mqMobile.matches ? $('sec-effects') : $(k === 'vig' ? 'vigRow' : 'grainRow');
+    if (row.parentNode !== host) host.append(row);
+  });
+}
+
 const DOCS = new Map(); let docSeq = 0;
 async function getMd(name) {
   for (const l of G.lang === 'en' ? ['en'] : [G.lang, 'en']) {
@@ -210,8 +219,7 @@ export function applyLang() {
   const tc = touchOnly();
   $('dropT').textContent = t(tc ? 'drop_title_touch' : 'drop_title'); $('dropX').innerHTML = t(tc ? 'drop_text_touch' : 'drop_text');
   document.querySelectorAll('[data-setlang]').forEach(b => { const on = b.dataset.setlang === G.lang; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); });
-  $('save').textContent = t(G.shareFile ? 'share_btn' : 'download');
-  ['saveNav', 'saveM'].forEach(id => { const b = document.getElementById(id); if (b) b.textContent = $('save').textContent; });
+  ['save', 'saveNav', 'saveM'].forEach(id => { const b = document.getElementById(id); if (b) b.textContent = t('download'); });
   if (G.exifRaw) G.exifInfo = exifSummary(G.exifRaw);
   buildAdjIcons(); caption(); metaUI(); drawCurves();
   if ($('dlgHelp').open) renderDoc('help'); if ($('dlgAbout').open) renderDoc('about');
@@ -231,30 +239,50 @@ export function initUI() {
   $('adj').innerHTML = ADJ.map(([k, a, b]) => slider('a_'+k, 'adj_'+k, a, b, st.adj[k])).join('');
   buildGrid();
   touchSliders();
+  initZoom();
   if (!G.img) document.querySelectorAll('.pre').forEach(b => b.disabled = true);
 
   $('cvPreset').value = 'linear'; buildLUT(); drawCurves();
 
-  $('fJpg').onclick = () => setFmt('jpg'); $('fPng').onclick = () => setFmt('png');
+  $('fJpg').onclick = () => { setFmt('jpg'); clearShare(); prepareShare(); }; $('fPng').onclick = () => { setFmt('png'); clearShare(); prepareShare(); };
   try { const f = localStorage.getItem('emulsion.fmt'); setFmt(f === 'png' ? 'png' : 'jpg'); } catch(e) { setFmt('jpg'); }
 
+  /* Share-sheet devices: render while the dialog is open. Controls that change the file (or use the GPU)
+     wait until it is ready. */
+  function saveState(busy) {
+    const b = $('saveConfirm'); b.disabled = busy; b.textContent = t(busy ? 'save_preparing' : 'save_confirm');
+    ['fJpg', 'fPng', 'exportLut'].forEach(id => { $(id).disabled = busy; });
+    metaUI(); if (busy) { $('kExif').disabled = true; $('kGps').disabled = true; }
+  }
+  async function prepareShare() {
+    if (!canShareFiles() || !G.img || !$('dlgSave').open) return;
+    if (G.shareFile) { saveState(false); return; }
+    saveState(true);
+    const result = await exportImage();
+    saveState(false);
+    if (result === 'stale') prepareShare();             /* settings changed while rendering */
+    else if (!G.shareFile) $('dlgSave').close();        /* failed, or downloaded instead: the message is behind the dialog */
+  }
   function openSaveDlg() {
     if (!G.img) return;
     $('exportName').value = G.exportName || G.img.base;
     metaUI();
     openDlg('dlgSave');
+    prepareShare();
   }
-  function confirmSave() {
+  async function confirmSave() {
     const raw = $('exportName').value.trim();
     G.exportName = raw || null;
-    $('dlgSave').close();
-    exportImage();
+    if (!canShareFiles()) { $('dlgSave').close(); exportImage(); return; }
+    if (!G.shareFile) return;
+    const name = raw ? `${raw}.${st.fmt}` : G.shareFile.name;
+    if (await shareNow(name)) $('dlgSave').close();
   }
-  const saveBtnClick = () => { if (!G.img) return; if (G.shareFile) { exportImage(); return; } openSaveDlg(); };
+  const saveBtnClick = () => openSaveDlg();
   ['save', 'saveNav', 'saveM'].forEach(id => { const b = document.getElementById(id); if (b) b.onclick = saveBtnClick; });
   $('saveConfirm').onclick = confirmSave;
   $('exportName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); confirmSave(); } });
-  $('exportLut').onclick = exportLUT;
+  $('exportLut').onclick = async () => { await exportLUT(); prepareShare(); };   /* exporting a LUT re-renders, which drops the prepared file */
   $('btnReplace').onclick = () => $('file').click();
 
   /* Mobile: tabs, adjustment icons, header actions */
@@ -262,6 +290,7 @@ export function initUI() {
   document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => setTab(document.querySelector('.side').dataset.tab === b.dataset.tab ? '' : b.dataset.tab)));
   $('adjIcons').addEventListener('click', e => { const b = e.target.closest('.ai'); if (!b) return; adjOn = adjOn === b.dataset.k ? null : b.dataset.k; adjMarks(); });
   placeActions(); mqMobile.addEventListener('change', placeActions);
+  placeEffects(); mqMobile.addEventListener('change', placeEffects);
   setTab('presets');
   /* toast: any note fades out after 2 s */
   const noteEl = $('note'); let nt1, nt2;
@@ -289,8 +318,8 @@ export function initUI() {
     caption(); render();
   };
 
-  $('kExif').onchange = e => { G.meta.camera = e.target.checked; saveMeta(); metaUI(); clearShare(); };
-  $('kGps').onchange = e => { G.meta.gps = e.target.checked; saveMeta(); metaUI(); clearShare(); };
+  $('kExif').onchange = e => { G.meta.camera = e.target.checked; saveMeta(); metaUI(); clearShare(); prepareShare(); };
+  $('kGps').onchange = e => { G.meta.gps = e.target.checked; saveMeta(); metaUI(); clearShare(); prepareShare(); };
   metaUI();
 
   document.querySelectorAll('.tog').forEach(tog => tog.addEventListener('click', () => {

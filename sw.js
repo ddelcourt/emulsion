@@ -1,7 +1,7 @@
 /* Émulsion service worker: caches the whole app so it opens and works offline.
    Bump VERSION on every deploy. The new version installs in the background and
    activates at once; the open page offers a Reload button (see js/app.js). */
-const VERSION = 'emulsion-2026-12-25-3';
+const VERSION = 'emulsion-2026-12-25-12';
 const ASSETS = [
   './',
   'index.html',
@@ -20,7 +20,7 @@ const ASSETS = [
   'js/presets.js',
   'js/renderer.js',
   'js/state.js',
-  'js/ui.js',
+  'js/ui.js', 'js/zoom.js',
   'js/webgl.js',
   'vendor/clay-atlas-3.167.0.css',
   'vendor/inter-latin-wght-normal.woff2',

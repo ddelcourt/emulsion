@@ -3,6 +3,7 @@ import { upload } from './webgl.js';
 import { findExif, isHeif, exifSummary, metaUI } from './exif.js';
 import { render, renderThumbs } from './renderer.js';
 import { caption, syncSlider } from './ui.js';
+import { resetZoom } from './zoom.js';
 
 const $ = id => document.getElementById(id);
 const note = s => { document.getElementById('note').textContent = s; };
@@ -52,6 +53,7 @@ export async function load(f) {
   G.texPrev = upload(G.texPrev || G.gl.createTexture(), pv, G.gl.LINEAR); G.texThumb = upload(G.texThumb || G.gl.createTexture(), th, G.gl.LINEAR);
   const view = $('view'); view.width = G.prevW; view.height = G.prevH;
   $('well').classList.add('has');
+  resetZoom();
   $('dims').textContent = `${G.W} × ${G.H}`;
   G.exportName = null;
   if (G.savedAmt !== null) { st.amt = G.savedAmt; G.savedAmt = null; const am = $('amt'); if (am) { am.value = st.amt; syncSlider(am); } }

@@ -10,11 +10,7 @@ const note = s => { document.getElementById('note').textContent = s; };
 
 export const CANVAS_MAX = 16e6;  /* iPhone Safari refuses canvases above ~16.7 megapixels */
 
-export function clearShare() {
-  if (!G.shareFile) return;
-  G.shareFile = null;
-  ['save', 'saveNav', 'saveM'].forEach(id => { const b = document.getElementById(id); if (b) { b.textContent = t('download'); b.classList.remove('ready'); } });
-}
+export function clearShare() { G.shareFile = null; }
 
 export function anchorSave(blob, name) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000);
@@ -24,21 +20,24 @@ export const touch = () => matchMedia('(pointer:coarse)').matches;
 
 export function progress(f, msg) { $('busy').style.width = (f*100)+'%'; if (msg) note(msg); }
 
+/* Phones and tablets save through the share sheet. iOS only opens it straight from a tap, and rendering takes
+   too long for that, so the file is prepared while the Save dialog is open and its button shares it at once. */
+export const canShareFiles = () => touch() && !!navigator.canShare?.({files:[new File([''], 'a.jpg', {type:'image/jpeg'})]});
+
 export async function deliver(blob, name) {
   const mb = (blob.size/1048576).toFixed(1), info = `${name} · ${G.W} × ${G.H} · ${mb} MB`;
   const file = new File([blob], name, {type:blob.type});
-  if (touch() && navigator.canShare?.({files:[file]})) {
-    G.shareFile = file;
-    ['save', 'saveNav', 'saveM'].forEach(id => { const b = document.getElementById(id); if (b) { b.textContent = t('share_btn'); b.classList.add('ready'); } });
-    note(t('n_ready', {info})); return;
-  }
+  if (canShareFiles() && navigator.canShare({files:[file]})) { G.shareFile = file; note(''); return; }
   anchorSave(blob, name); note(t('n_exported', {info}));
 }
 
-export async function shareNow() {
-  const f = G.shareFile; if (!f) return;
-  try { await navigator.share({files:[f]}); note(t('n_shared', {f:f.name})); clearShare(); }
-  catch(e) { if (e?.name === 'AbortError') return; anchorSave(f, f.name); note(t('n_downloaded', {f:f.name})); clearShare(); }
+/* Must be called directly from a tap. Resolves false when the person dismisses the share sheet. */
+export async function shareNow(name) {
+  let f = G.shareFile; if (!f) return false;
+  if (name && name !== f.name) f = new File([f], name, {type:f.type});
+  try { await navigator.share({files:[f]}); note(t('n_shared', {f:f.name})); }
+  catch(e) { if (e?.name === 'AbortError') return false; anchorSave(f, f.name); note(t('n_downloaded', {f:f.name})); }
+  return true;
 }
 
 /* Render the full-resolution image tile by tile. onTile(buf, sx, sy, sw, sh) receives each tile's RGBA. */
@@ -108,12 +107,18 @@ export function pngWriter(w, h) {
   };
 }
 
-export async function exportImage() {
+/* one render at a time: a second request joins the running one */
+let job = null;
+export function exportImage() { return job || (job = runExport().finally(() => { job = null; })); }
+
+/* everything the exported file depends on, to drop a file that was edited away while it rendered */
+const settings = () => JSON.stringify([st, G.meta, G.savedAmt, G.fileName, G.W, G.H]);
+
+async function runExport() {
   if (!G.img) return;
-  if (G.shareFile) return shareNow();
   const btns = ['save', 'saveNav', 'saveM'].map(id => document.getElementById(id)).filter(Boolean);
   btns.forEach(b => b.disabled = true);
-  const png = st.fmt === 'png', mime = png ? 'image/png' : 'image/jpeg';
+  const png = st.fmt === 'png', mime = png ? 'image/png' : 'image/jpeg', before = settings();
   try {
     let blob = null;
     if (G.W*G.H <= CANVAS_MAX) blob = await encodeCanvas(mime);
@@ -122,8 +127,9 @@ export async function exportImage() {
     const slug = PRESETS[st.preset].name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
     blob = await attachExif(blob, png);
     const baseName = G.exportName || `${G.img.base}_${slug}`;
+    if (canShareFiles() && settings() !== before) return 'stale';
     await deliver(blob, `${baseName}.${png?'png':'jpg'}`);
-  } catch(e) { note(t('n_failed', {e:e?.message||e})); }
+  } catch(e) { note(t('n_failed', {e:e?.message||e})); return false; }
   finally { btns.forEach(b => b.disabled = false); setTimeout(() => $('busy').style.width = '0', 400); }
 }
 

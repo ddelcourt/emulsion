@@ -68,11 +68,11 @@
           <span class="si-lbl" data-i18n="intensity">Intensity</span>
           <div class="si-sl" id="amtRow"></div>
         </div>
-        <div class="si-grp">
+        <div class="si-grp si-fx">
           <span class="si-lbl" data-i18n="adj_grain">Grain</span>
           <div class="si-sl" id="grainRow"></div>
         </div>
-        <div class="si-grp">
+        <div class="si-grp si-fx">
           <span class="si-lbl" data-i18n="adj_vig">Vignette</span>
           <div class="si-sl" id="vigRow"></div>
         </div>
@@ -104,6 +104,10 @@
       <div class="adj-icons" id="adjIcons" role="group" data-i18n-aria="adjustments"></div>
       </div>
     </div>
+    <div class="blk blk-effects">
+      <!-- mobile only: ui.js moves the Grain and Vignette sliders here from the stage -->
+      <div class="body" id="sec-effects"></div>
+    </div>
     <div class="blk blk-curves">
       <h2><button class="tog" type="button" aria-expanded="false" aria-controls="sec-curves"><span class="material-symbols-outlined" aria-hidden="true">expand_more</span><span data-i18n="curves">Curves</span></button> <div class="cv-resets"><button type="button" id="cvReset" data-i18n="reset_channel">Reset channel</button><button type="button" id="cvResetAll" data-i18n="reset_all">Reset all</button></div></h2>
       <div class="body" id="sec-curves" hidden>
@@ -134,6 +138,7 @@
     <nav class="tabbar" id="tabbar" role="tablist" data-i18n-aria="panels">
       <button class="tab" type="button" role="tab" id="tab-presets" data-tab="presets" aria-selected="false" aria-controls="sec-presets"><svg class="tab-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/></svg><span data-i18n="presets">x</span></button>
       <button class="tab" type="button" role="tab" id="tab-adjust" data-tab="adjust" aria-selected="false" aria-controls="sec-adjust"><svg class="tab-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M4 12h9M17 12h3"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/><circle cx="15" cy="12" r="2"/></svg><span data-i18n="adjustments">x</span></button>
+      <button class="tab" type="button" role="tab" id="tab-effects" data-tab="effects" aria-selected="false" aria-controls="sec-effects"><svg class="tab-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4l1.8 5.2L17 11l-5.2 1.8L10 18l-1.8-5.2L3 11l5.2-1.8zM18 3v5M15.5 5.5h5M18 16v4M16 18h4"/></svg><span data-i18n="effects">x</span></button>
       <button class="tab" type="button" role="tab" id="tab-curves" data-tab="curves" aria-selected="false" aria-controls="sec-curves"><svg class="tab-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20C11 20 9 4 20 4"/><circle cx="4" cy="20" r="1.6"/><circle cx="20" cy="4" r="1.6"/></svg><span data-i18n="curves">x</span></button>
       <button class="btn-save-m" id="saveM" type="button" disabled data-i18n="download">Save</button>
     </nav>

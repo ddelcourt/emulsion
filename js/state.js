@@ -23,7 +23,7 @@ G.lang = (() => {
   }
   return 'en';
 })();
-export const APP_VERSION = '1.4.1 · 2026-12-25';
+export const APP_VERSION = '1.4.9 · 2026-12-25';
 export function t(k, v) {
   const D = window.I18N || {};
   let s = (D[G.lang] && D[G.lang][k]) ?? (D.en && D.en[k]) ?? k;
