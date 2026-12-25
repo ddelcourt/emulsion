@@ -21,7 +21,7 @@ content/                   help.en.md, help.fr.md, about.en.md, about.fr.md
 manifest.webmanifest       name, colours, icons, standalone display
 sw.js                      service worker: caches the app for offline use
 .htaccess                  Apache: MIME types, caching, HTTPS redirect
-icons/                     icon.svg (master), favicon.svg / -32.png,
+icons/                     favicon-32.png,
                            apple-touch-icon.png (180, iOS),
                            icon-192/512.png (Android, desktop),
                            maskable-192/512.png (Android adaptive icons)

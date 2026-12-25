@@ -58,7 +58,7 @@ fr: {
   drop_text_touch: '<em>Touchez ici</em> pour en choisir une dans votre photothèque. Tout se passe sur votre appareil\u202F: la photo ne le quitte jamais.',
   no_photo: 'Aucune photographie chargée.', replace: 'Nouvelle photo', preview: 'Aperçu de la photographie retouchée',
   at: '{name} à {n}\u00A0%',
-  presets: 'Filtres', intensity: 'Intensité', amount: 'Dosage', adjustments: 'Réglages', reset: 'Réinitialiser',
+  presets: 'Filtres', intensity: 'Intensité', amount: 'Dosage', adjustments: 'Réglages', reset: 'Reset',
   adj_exp: 'Exposition', adj_con: 'Contraste', adj_sat: 'Saturation', adj_warm: 'Chaleur', adj_tint: 'Teinte',
   adj_fade: 'Délavage', adj_vig: 'Vignettage', adj_grain: 'Grain',
   curves: 'Courbes', reset_all: 'Tout réinitialiser', reset_channel: 'Réinitialiser le canal', curve_channel: 'Canal de la courbe', curve_preset: 'Courbe prédéfinie',
